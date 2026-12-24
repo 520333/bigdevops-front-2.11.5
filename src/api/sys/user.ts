@@ -58,7 +58,7 @@ export interface PlatformTelemetryModel {
   clusters: number;
   pods: number;
   pipelineRuns: number;
-  alertRate: number;
+  alertRate: number | null; // 没有告警数据时为 null
   updatedAt?: number;
 }
 
@@ -68,6 +68,31 @@ export interface PlatformTelemetryModel {
 export function getPlatformTelemetry() {
   return defHttp.get<PlatformTelemetryModel>(
     { url: '/noAuth/platform/telemetry' },
+    { errorMessageMode: 'none' },
+  );
+}
+
+export type SsoProvider = 'oidc' | 'dingtalk';
+
+export type LoginMethods = Record<SsoProvider, boolean>;
+
+/**
+ * @description: 后端启用了哪些单点登录方式（免鉴权）
+ */
+export function getLoginMethods() {
+  return defHttp.get<LoginMethods>({ url: '/auth/methods' }, { errorMessageMode: 'none' });
+}
+
+export function getSsoLoginUrl(provider: SsoProvider) {
+  return defHttp.get<{ url: string }>(
+    { url: `/auth/${provider}/login` },
+    { errorMessageMode: 'none' },
+  );
+}
+
+export function ssoCallback(provider: SsoProvider, data: { code: string; state: string }) {
+  return defHttp.post<{ token: string }>(
+    { url: `/auth/${provider}/callback`, data },
     { errorMessageMode: 'none' },
   );
 }

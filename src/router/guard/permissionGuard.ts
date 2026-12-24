@@ -61,7 +61,8 @@ export function createPermissionGuard(router: Router) {
         path: LOGIN_PATH,
         replace: true,
       };
-      if (to.fullPath) {
+      // 首页不算指定页面，登录后应进入用户自己的 homePath
+      if (to.fullPath && to.fullPath !== PageEnum.BASE_HOME) {
         redirectData.query = {
           ...redirectData.query,
           redirect: to.fullPath,
@@ -96,7 +97,8 @@ export function createPermissionGuard(router: Router) {
       return;
     }
 
-    if (to.name === PAGE_NOT_FOUND_ROUTE.name) {
+    // 404 页面匹配到的是内层子路由，要检查整条匹配链
+    if (to.matched.some((item) => item.name === PAGE_NOT_FOUND_ROUTE.name)) {
       // 遇到不存在页面，后续逻辑不再处理redirect（阻止下面else逻辑）
       from.query.redirect = '';
 
@@ -123,7 +125,9 @@ export function createPermissionGuard(router: Router) {
         next();
       } else {
         // 指向redirect
-        next({ path: redirect, replace: true });
+        // 拆开传递，否则网址里的参数会丢失
+        const { path, query, hash } = router.resolve(redirect);
+        next({ path, query, hash, replace: true });
       }
     } else {
       // 正常访问

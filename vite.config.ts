@@ -27,8 +27,17 @@ export default defineApplicationConfig({
           rewrite: (path) => path.replace(new RegExp(`^/basic-api`), ''),
           configure: (proxy) => {
             proxy.on('proxyReq', (proxyReq, req: any) => {
-              // 自动移除无用大 Cookie，防止请求头超出 431 限制
-              proxyReq.removeHeader('cookie');
+              // 自动移除无用大 Cookie，防止请求头超出 431 限制；
+              // 只保留单点登录回调要校验的 state，删掉它会导致无法登录
+              const ssoCookies = (req?.headers?.cookie || '')
+                .split(';')
+                .map((item: string) => item.trim())
+                .filter((item: string) => item.startsWith('bigdevops_sso_state_'));
+              if (ssoCookies.length) {
+                proxyReq.setHeader('cookie', ssoCookies.join('; '));
+              } else {
+                proxyReq.removeHeader('cookie');
+              }
               // 透传真实访问者的客户端 IP (跨机器访问时准确传递)
               const remoteIp = req?.socket?.remoteAddress || req?.headers?.['x-forwarded-for'];
               if (remoteIp) {

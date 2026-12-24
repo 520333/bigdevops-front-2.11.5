@@ -2,14 +2,6 @@
   <div :class="prefixCls" class="relative w-full h-full px-4">
     <!-- 右上角控制栏（与原版保持一致） -->
     <div class="flex items-center absolute right-4 top-4 z-20">
-      <a href="/#/login-old"
-        class="enter-x mr-3 px-3 py-1 text-xs rounded-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 border border-blue-500/30 transition-all flex items-center gap-1 cursor-pointer"
-        style="text-decoration: none;">
-        <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none">
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
-        <span>旧版登录页</span>
-      </a>
       <AppDarkModeToggle class="enter-x mr-2" v-if="!sessionTimeout" />
       <AppLocalePicker class="text-white enter-x xl:text-gray-600" :show-text="false"
         v-if="!sessionTimeout && showLocale" />
@@ -98,23 +90,24 @@
               </div>
             </div>
 
-            <!-- 平台实时遥测数据条 -->
-            <div class="telemetry-box flex items-center justify-between p-3 rounded-lg border max-w-lg -enter-x">
+            <!-- 平台真实数据，获取不到时不显示 -->
+            <div v-if="telemetry"
+              class="telemetry-box flex items-center justify-between p-3 rounded-lg border max-w-lg -enter-x">
               <div class="telemetry-col">
                 <div class="label">纳管集群</div>
-                <div class="val text-cyan-400">{{ telemetryData.clusters }} <small>Clusters</small></div>
+                <div class="val text-cyan-400">{{ telemetry.clusters.toLocaleString() }} <small>Clusters</small></div>
               </div>
               <div class="telemetry-col">
                 <div class="label">运行容器</div>
-                <div class="val text-blue-400">{{ telemetryData.pods }} <small>Pods</small></div>
+                <div class="val text-blue-400">{{ telemetry.pods.toLocaleString() }} <small>Pods</small></div>
               </div>
               <div class="telemetry-col">
                 <div class="label">流水线构建</div>
-                <div class="val text-purple-400">{{ telemetryData.pipelineRuns }} <small>Runs</small></div>
+                <div class="val text-purple-400">{{ telemetry.pipelineRuns.toLocaleString() }} <small>Runs</small></div>
               </div>
-              <div class="telemetry-col">
+              <div v-if="telemetry.alertRate !== null" class="telemetry-col">
                 <div class="label">告警收敛率</div>
-                <div class="val text-emerald-400">{{ telemetryData.alertRate }}</div>
+                <div class="val text-emerald-400">{{ telemetry.alertRate.toFixed(1) }}%</div>
               </div>
             </div>
           </div>
@@ -124,136 +117,64 @@
         <div class="flex w-full h-full py-5 xl:h-auto xl:py-0 xl:my-0 xl:w-6/12">
           <div :class="`${prefixCls}-form`"
             class="relative w-full px-5 py-7 mx-auto my-auto rounded-xl shadow-md xl:ml-16 sm:px-8 xl:p-6 sm:w-[380px] lg:w-[400px] xl:w-[410px] enter-x">
-            <!-- 卡片头部标题 -->
-            <div class="form-header mb-4 enter-x">
-              <div class="text-xs uppercase tracking-wider text-sky-400 font-semibold mb-1">
-                SECURITY AUTHENTICATION
+            <h2 class="text-2xl font-bold m-0 mb-5 form-title enter-x">登录 BigDevOps</h2>
+
+            <!-- 单点登录：只显示后端已启用的方式 -->
+            <div v-if="hasSso" class="flex flex-col gap-2.5 enter-x">
+              <Button v-if="methods.oidc" type="primary" size="large" block class="sso-btn" :loading="ssoLoading === 'oidc'"
+                :disabled="!!ssoLoading" @click="handleSso('oidc')">
+                <template #icon>
+                  <SafetyCertificateOutlined />
+                </template>
+                Keycloak 登录
+              </Button>
+              <Button v-if="methods.dingtalk" :type="methods.oidc ? 'default' : 'primary'" size="large" block
+                class="sso-btn" :loading="ssoLoading === 'dingtalk'" :disabled="!!ssoLoading"
+                @click="handleSso('dingtalk')">
+                <template #icon>
+                  <DingtalkCircleFilled />
+                </template>
+                钉钉登录
+              </Button>
+            </div>
+            <Divider v-if="hasSso" plain class="login-divider enter-x">或使用账号密码</Divider>
+
+            <!-- 账号密码 -->
+            <form class="enter-x" @submit.prevent="handleLogin">
+              <div class="mb-3">
+                <Input size="large" v-model:value="formData.account" autocomplete="username"
+                  :placeholder="t('sys.login.userName')" :aria-label="t('sys.login.userName')">
+                  <template #prefix>
+                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"
+                      class="text-gray-400">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  </template>
+                </Input>
               </div>
-              <h2 class="text-2xl font-bold m-0 form-title">
-                登录控制台
-              </h2>
-              <p class="text-xs form-subtitle mt-1 mb-0">
-                请输入您的工程师凭据以接入 BigDevOps 生产环境
-              </p>
-            </div>
-
-            <!-- Tab 认证模式切换 -->
-            <div class="auth-tabs flex mb-4 p-1 rounded-lg border enter-x">
-              <button
-                class="tab-btn flex-1 py-1.5 px-3 text-xs font-medium rounded flex items-center justify-center gap-1.5 transition-all"
-                :class="{ active: authMode === 'account' }" @click="authMode = 'account'">
-                <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>账号认证</span>
-              </button>
-              <button
-                class="tab-btn flex-1 py-1.5 px-3 text-xs font-medium rounded flex items-center justify-center gap-1.5 transition-all"
-                :class="{ active: authMode === 'sso' }" @click="authMode = 'sso'">
-                <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <span>SSO 认证</span>
-              </button>
-            </div>
-
-            <!-- 统一表单高度容器（彻底避免切换 Tab 时卡片高度跳动） -->
-            <div class="tab-content-wrapper min-h-[210px] flex flex-col justify-between">
-              <!-- 账号密码表单 -->
-              <div v-if="authMode === 'account'" class="enter-x flex flex-col justify-between h-full">
-                <div>
-                  <!-- 用户名输入 -->
-                  <div class="form-item mb-3">
-                    <Input size="large" v-model:value="formData.account" :placeholder="t('sys.login.userName')"
-                      @pressEnter="handleLogin">
-                      <template #prefix>
-                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2"
-                          fill="none" class="text-gray-400">
-                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                          <circle cx="12" cy="7" r="4" />
-                        </svg>
-                      </template>
-                    </Input>
-                  </div>
-
-                  <!-- 密码输入 -->
-                  <div class="form-item mb-3">
-                    <InputPassword size="large" visibilityToggle v-model:value="formData.password"
-                      :placeholder="t('sys.login.password')" @pressEnter="handleLogin">
-                      <template #prefix>
-                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2"
-                          fill="none" class="text-gray-400">
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </svg>
-                      </template>
-                    </InputPassword>
-                  </div>
-
-                  <!-- 记住我与忘记密码 (原版标准 ARow/ACol 结构) -->
-                  <div class="flex items-center justify-between mb-4">
-                    <Checkbox v-model:checked="rememberMe" size="small" class="remember-me-checkbox">
-                      {{ t('sys.login.rememberMe') }}
-                    </Checkbox>
-                    <Button type="link" size="small" class="forgot-link-btn p-0" @click="handleForgotTip">
-                      {{ t('sys.login.forgetPassword') }}
-                    </Button>
-                  </div>
-                </div>
-
-                <!-- 登录按钮 -->
-                <Button type="primary" size="large" block :loading="loading" @click="handleLogin"
-                  class="login-submit-btn">
-                  {{ t('sys.login.loginButton') }}
+              <div class="mb-4">
+                <InputPassword size="large" visibilityToggle v-model:value="formData.password"
+                  autocomplete="current-password" :placeholder="t('sys.login.password')"
+                  :aria-label="t('sys.login.password')">
+                  <template #prefix>
+                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"
+                      class="text-gray-400">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  </template>
+                </InputPassword>
+              </div>
+              <Button :type="hasSso ? 'default' : 'primary'" html-type="submit" size="large" block :loading="loading">
+                {{ t('sys.login.loginButton') }}
+              </Button>
+              <div class="mt-2 text-right">
+                <Button type="link" size="small" class="forgot-link-btn !p-0" @click="handleForgotTip">
+                  {{ t('sys.login.forgetPassword') }}
                 </Button>
               </div>
-
-              <!-- SSO 模式 -->
-              <div v-else class="sso-panel enter-x flex flex-col justify-between h-full">
-                <div class="sso-desc-card p-3 rounded-lg border mb-3">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-semibold text-sky-400"> SSO 联合认证</span>
-                    <span
-                      class="text-[11px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">双通道已就绪</span>
-                  </div>
-                  <div class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    支持钉钉免密登录或 Keycloak 统一凭证通道快速安全接入。
-                  </div>
-                </div>
-
-                <div class="flex flex-col gap-2.5">
-                  <!-- 钉钉单点登录主按钮 (使用系统主题色) -->
-                  <Button type="primary" size="large" block
-                    class="!h-10 !flex !items-center !justify-center gap-2 text-sm font-medium"
-                    @click="handleDingTalkLogin">
-                    <DingtalkCircleFilled style="font-size: 19px;" class="flex-shrink-0" />
-                    <span>钉钉登录</span>
-                  </Button>
-
-                  <!-- Keycloak 统一登录次按钮 (遵循主题规范与主题色 hover) -->
-                  <Button size="large" block
-                    class="!h-10 !flex !items-center !justify-center gap-2 text-sm font-medium transition-all"
-                    @click="handleKeycloakLogin">
-                    <SafetyCertificateOutlined style="font-size: 18px;" class="flex-shrink-0" />
-                    <span>Keycloak登录</span>
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 底部安全说明 -->
-            <!-- <div class="form-footer mt-6 pt-3 border-t text-center enter-x">
-              <div class="text-xs text-gray-500 flex items-center justify-center gap-1 mb-1">
-                <svg viewBox="0 0 24 24" width="12" height="12" stroke="#10B981" stroke-width="2" fill="none">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <span>已接入等保三级安全会话审计</span>
-              </div>
-              <div class="text-[11px] text-gray-400">
-                © {{ currentYear }} BigDevOps Platform. All Rights Reserved.
-              </div>
-            </div> -->
+            </form>
           </div>
         </div>
       </div>
@@ -262,9 +183,8 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { Button, Input, Checkbox } from 'ant-design-vue';
+import { ref, reactive, computed } from 'vue';
+import { Button, Input, Divider } from 'ant-design-vue';
 import { DingtalkCircleFilled, SafetyCertificateOutlined } from '@ant-design/icons-vue';
 import { AppDarkModeToggle, AppLocalePicker, AppLogo } from '@/components/Application';
 import { useDesign } from '@/hooks/web/useDesign';
@@ -272,9 +192,14 @@ import { useI18n } from '@/hooks/web/useI18n';
 import { useLocaleStore } from '@/store/modules/locale';
 import { useUserStore } from '@/store/modules/user';
 import { useMessage } from '@/hooks/web/useMessage';
-import { defHttp } from '@/utils/http/axios';
-import { PageEnum } from '@/enums/pageEnum';
-import { getPlatformTelemetry } from '@/api/sys/user';
+import {
+  getLoginMethods,
+  getPlatformTelemetry,
+  LoginMethods,
+  PlatformTelemetryModel,
+  SsoProvider,
+} from '@/api/sys/user';
+import { useSso } from './useSso';
 
 defineProps({
   sessionTimeout: {
@@ -284,7 +209,6 @@ defineProps({
 
 const InputPassword = Input.Password;
 
-const router = useRouter();
 const userStore = useUserStore();
 const { prefixCls } = useDesign('login-devops');
 const { t } = useI18n();
@@ -292,68 +216,46 @@ const localeStore = useLocaleStore();
 const showLocale = computed(() => localeStore.getShowPicker);
 const { notification, createMessage, createConfirm } = useMessage();
 
-const authMode = ref<'account' | 'sso'>('account');
-const rememberMe = ref<boolean>(true);
-const loading = ref<boolean>(false);
+const loading = ref(false);
+const ssoLoading = ref<SsoProvider | ''>('');
+const { startSso } = useSso();
+
+const methods = ref<LoginMethods>({ oidc: true, dingtalk: false });
+const hasSso = computed(() => methods.value.oidc || methods.value.dingtalk);
 
 const formData = reactive({
   account: '',
   password: '',
 });
 
-// 平台真实大盘遥测指标（初始设为展示默认基线，加载成功后平滑更新为真数据）
-const telemetryData = reactive({
-  clusters: '18',
-  pods: '4,280+',
-  pipelineRuns: '1,350+',
-  alertRate: '94.8%',
-});
+const telemetry = ref<PlatformTelemetryModel | null>(null);
 
-async function loadTelemetry() {
-  try {
-    const res = await getPlatformTelemetry();
-    if (res) {
-      if (typeof res.clusters === 'number') {
-        telemetryData.clusters = `${res.clusters}`;
-      }
-      if (typeof res.pods === 'number') {
-        telemetryData.pods = res.pods > 0 ? `${res.pods.toLocaleString()}+` : '0';
-      }
-      if (typeof res.pipelineRuns === 'number') {
-        telemetryData.pipelineRuns = res.pipelineRuns > 0 ? `${res.pipelineRuns.toLocaleString()}+` : '0';
-      }
-      if (typeof res.alertRate === 'number') {
-        telemetryData.alertRate = `${res.alertRate.toFixed(1)}%`;
-      }
-    }
-  } catch {
-    // 非阻塞兜底，保持登录页高可用
-  }
-}
+getLoginMethods()
+  .then((res) => (methods.value = res))
+  // 后端还没有这个接口时，两种方式都显示
+  .catch(() => (methods.value = { oidc: true, dingtalk: true }));
 
-onMounted(() => {
-  loadTelemetry();
-});
-
-const currentYear = new Date().getFullYear();
+getPlatformTelemetry()
+  .then((res) => (telemetry.value = res))
+  .catch(() => {});
 
 // 忘记密码提示
 function handleForgotTip() {
   createConfirm({
     iconType: 'info',
-    title: '密码找回与凭证重置',
-    content: '为保障生产环境运维安全，账号密码重置需由企业安全团队或系统管理员在后端堡垒机执行，请联系运维团队。',
+    title: '忘记密码',
+    content: '请联系管理员重置密码；如果有单点登录账号，可以直接使用单点登录。',
   });
 }
 
 // 登录提交
 async function handleLogin() {
   if (!formData.account.trim()) {
-    createMessage.warning('请输入运维工号或登录账号');
+    createMessage.warning('请输入账号');
     return;
   }
   if (!formData.password) {
-    createMessage.warning('请输入访问密码凭证');
+    createMessage.warning('请输入密码');
     return;
   }
 
@@ -371,7 +273,6 @@ async function handleLogin() {
         description: `欢迎回来，${userInfo.realName || userInfo.username}！`,
         duration: 3,
       });
-      router.push(PageEnum.BASE_HOME);
     }
   } catch (error: any) {
     createMessage.error(error?.message || '登录验证失败，请检查账号密码或后端服务状态');
@@ -380,31 +281,14 @@ async function handleLogin() {
   }
 }
 
-// 钉钉 SSO 跳转
-async function handleDingTalkLogin() {
+async function handleSso(provider: SsoProvider) {
+  ssoLoading.value = provider;
   try {
-    const res = await defHttp.get<{ url: string }>({ url: '/auth/dingtalk/login' });
-    if (res && res.url) {
-      window.location.href = res.url;
-    } else {
-      createMessage.warning('未获取到钉钉登录跳转地址，请确认后端钉钉配置');
-    }
-  } catch (err: any) {
-    createMessage.error(err?.message || '请求钉钉单点登录网关失败');
-  }
-}
-
-// Keycloak SSO 跳转
-async function handleKeycloakLogin() {
-  try {
-    const res = await defHttp.get<{ url: string }>({ url: '/auth/oidc/login' });
-    if (res && res.url) {
-      window.location.href = res.url;
-    } else {
-      createMessage.warning('未获取到 SSO 重定向地址，请确认 Keycloak 服务配置');
-    }
-  } catch (err: any) {
-    createMessage.error('请求 Keycloak 统一登录网关失败');
+    // 成功后浏览器会离开本页，保持加载状态
+    await startSso(provider);
+  } catch (error: any) {
+    ssoLoading.value = '';
+    createMessage.error(error?.message || '单点登录失败，请稍后重试');
   }
 }
 </script>
@@ -487,45 +371,9 @@ html[data-theme='dark'] {
       color: #fff;
     }
 
-    .form-subtitle {
+    .login-divider {
+      border-color: #3b455b;
       color: #94a3b8;
-    }
-
-    // 核心修复：暗黑模式 Tab 按钮样式
-    .auth-tabs {
-      background: #192032;
-      border-color: #2d3748;
-
-      .tab-btn {
-        background: transparent !important;
-        border: none !important;
-        color: #94a3b8;
-
-        &.active {
-          background: #2563eb !important;
-          color: #fff !important;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-        }
-
-        &:hover:not(.active) {
-          color: #f1f5f9;
-        }
-      }
-    }
-
-    // 记住我与忘记密码样式
-    .remember-me-checkbox {
-      color: #94a3b8 !important;
-
-      .ant-checkbox-inner {
-        background-color: #232a3b !important;
-        border-color: #3b455b !important;
-      }
-
-      &.ant-checkbox-wrapper-checked .ant-checkbox-inner {
-        background-color: #2563eb !important;
-        border-color: #2563eb !important;
-      }
     }
 
     .forgot-link-btn {
@@ -534,15 +382,6 @@ html[data-theme='dark'] {
       &:hover {
         color: #7dd3fc !important;
       }
-    }
-
-    .sso-desc-card {
-      background: #192032;
-      border-color: #2d3748;
-    }
-
-    .form-footer {
-      border-top-color: #2d3748;
     }
 
     .feature-card {
@@ -673,44 +512,20 @@ html[data-theme='dark'] {
     border: 1px solid #f0f0f0;
   }
 
-  .tab-content-wrapper {
-    min-height: 205px;
-  }
-
   .form-title {
     color: #1f2937;
   }
 
-  .form-subtitle {
+  .sso-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-divider {
+    margin: 18px 0;
     color: #6b7280;
-  }
-
-  .auth-tabs {
-    background: #f3f4f6;
-    border-color: #e5e7eb;
-
-    .tab-btn {
-      background: transparent;
-      border: none;
-      outline: none;
-      cursor: pointer;
-      color: #6b7280;
-
-      &.active {
-        background: #fff;
-        color: @primary-color;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      }
-    }
-  }
-
-  .sso-desc-card {
-    background: #f9fafb;
-    border-color: #e5e7eb;
-  }
-
-  .form-footer {
-    border-top-color: #f0f0f0;
+    font-size: 12px;
   }
 
   /* 渐变标题 */

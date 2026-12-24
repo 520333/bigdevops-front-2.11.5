@@ -72,7 +72,6 @@
 </template>
 <script lang="ts" setup>
 import { reactive, ref, unref, computed } from 'vue';
-import { defHttp } from '@/utils/http/axios';
 import { Checkbox, Form, Input, Row, Col, Button, Divider } from 'ant-design-vue';
 import LoginFormTitle from './LoginFormTitle.vue';
 
@@ -81,6 +80,7 @@ import { useMessage } from '@/hooks/web/useMessage';
 
 import { useUserStore } from '@/store/modules/user';
 import { LoginStateEnum, useLoginState, useFormRules, useFormValid } from './useLogin';
+import { useSso } from './useSso';
 import { useDesign } from '@/hooks/web/useDesign';
 //import { onKeyStroke } from '@vueuse/core';
 
@@ -89,7 +89,8 @@ const ARow = Row;
 const FormItem = Form.Item;
 const InputPassword = Input.Password;
 const { t } = useI18n();
-const { notification, createErrorModal } = useMessage();
+const { notification, createErrorModal, createMessage } = useMessage();
+const { startSso } = useSso();
 const { prefixCls } = useDesign('login');
 const userStore = useUserStore();
 
@@ -101,8 +102,6 @@ const loading = ref(false);
 const rememberMe = ref(false);
 
 const formData = reactive({
-  // account: 'admin',
-  // password: 'tingbao89',
 });
 
 const { validForm } = useFormValid(formRef);
@@ -140,9 +139,10 @@ async function handleLogin() {
 }
 
 async function handleKeycloakLogin() {
-  const res = await defHttp.get<{ url: string }>({ url: '/auth/oidc/login' });
-  if (res && res.url) {
-    window.location.href = res.url; // 跳转 Keycloak 统一登录
+  try {
+    await startSso('oidc');
+  } catch (error) {
+    createMessage.error((error as Error).message);
   }
 }
 </script>
