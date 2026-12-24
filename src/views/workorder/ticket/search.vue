@@ -14,13 +14,6 @@
         <template v-if="column.dataIndex === 'action'">
           <TableAction
             :actions="[
-              { 
-                label: '详情', 
-                icon: 'clarity:info-standard-line', 
-                // 🚨 触发抽屉打开
-                onClick: handleDetail.bind(null, record) 
-              },
-              // ==== 审批节点操作 ====
               {
                 label: '同意',
                 icon: 'ant-design:check-circle-outlined',
@@ -54,7 +47,12 @@
                 ifShow: record.status === 'pendingAction' && record.isRelatedWithMe,
                 onClick: handleOpenActionModal.bind(null, record, false)
               },
-              // ======================
+              { 
+                label: '详情', 
+                icon: 'clarity:info-standard-line', 
+                // 🚨 触发抽屉打开
+                onClick: handleDetail.bind(null, record) 
+              },
               { 
                 label: '删除', 
                 icon: 'ant-design:delete-outlined', 
@@ -162,7 +160,7 @@
       schemas: searchFormSchema, 
     },
     searchInfo: searchInfo,
-    actionColumn: { width: 300, title: '操作', dataIndex: 'action' }, 
+    actionColumn: { width: 170, title: '操作', dataIndex: 'action' }, 
   });
 
   function handleRouteQuery() {

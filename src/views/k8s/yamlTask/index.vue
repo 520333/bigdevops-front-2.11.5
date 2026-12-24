@@ -12,7 +12,7 @@
               {
                 icon: 'ant-design:play-circle-outlined',
                 color: 'success',
-                tooltip: '执行发布 (Apply)',
+                label: '执行',
                 popConfirm: {
                   title: `确定要对集群 [${record.clusterName}] 执行发布任务 [${record.name}] 吗？`,
                   confirm: handleApplyTask.bind(null, record),
@@ -20,23 +20,23 @@
               },
               {
                 icon: 'ant-design:history-outlined',
-                tooltip: '查看执行历史记录',
+                label: '记录',
                 onClick: handleViewLog.bind(null, record),
               },
               {
                 icon: 'ant-design:download-outlined',
-                tooltip: '下载渲染后的 YAML 文件',
+                label: '下载 YAML',
                 onClick: handleDownloadYaml.bind(null, record),
               },
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑任务',
+                label: '编辑',
                 onClick: handleEdit.bind(null, record),
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除任务',
+                label: '删除',
                 popConfirm: {
                   title: '是否确认删除该任务？',
                   confirm: handleDelete.bind(null, record),
@@ -80,7 +80,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 220,
+      width: 170,
       title: '操作',
       dataIndex: 'action',
       key: 'action',

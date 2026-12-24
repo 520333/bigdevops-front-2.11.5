@@ -11,23 +11,23 @@
             :actions="[
               {
                 icon: 'ant-design:code-outlined',
-                tooltip: '查看 YAML 模版',
+                label: '查看',
                 onClick: handlePreviewYaml.bind(null, record),
               },
               {
-                icon: 'ant-design:download-outlined',
-                tooltip: '下载 YAML 模版文件',
-                onClick: handleDownloadYaml.bind(null, record),
+                icon: 'ant-design:edit-outlined',
+                label: '编辑',
+                onClick: handleEdit.bind(null, record),
               },
               {
-                icon: 'ant-design:edit-outlined',
-                tooltip: '编辑模板',
-                onClick: handleEdit.bind(null, record),
+                icon: 'ant-design:download-outlined',
+                label: '下载 YAML',
+                onClick: handleDownloadYaml.bind(null, record),
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除模板',
+                label: '删除',
                 popConfirm: {
                   title: '是否确认删除该模板？',
                   confirm: handleDelete.bind(null, record),

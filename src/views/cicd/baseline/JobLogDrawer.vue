@@ -39,11 +39,10 @@
           </a-select>
 
           <!-- 当前构建状态 Tag -->
-          <Tag v-if="isRunning" color="processing">{{ queueId ? '排队中' : 'BUILDING' }}</Tag>
-          <Tag v-else-if="buildResult === 'SUCCESS'" color="success">SUCCESS</Tag>
-          <Tag v-else-if="buildResult === 'FAILURE'" color="error">FAILURE</Tag>
-          <Tag v-else-if="buildResult === 'ABORTED'" color="warning">ABORTED</Tag>
-          <Tag v-else-if="buildResult" color="default">{{ buildResult }}</Tag>
+          <Tag v-if="isRunning" color="processing">{{ queueId ? '排队中' : '构建中' }}</Tag>
+          <Tag v-else-if="buildResult" :color="getBuildStatus(buildResult).tag">
+            {{ getBuildStatus(buildResult).label }}
+          </Tag>
 
           <!-- 代码变更 Popover (Jenkins Stage View 风格) -->
           <a-popover v-if="currentBuildCommits.length > 0" trigger="hover" placement="bottomLeft"
@@ -132,7 +131,7 @@
                       <div class="flex items-center gap-1.5 font-mono">
                         <span class="font-bold text-sm text-sky-600 dark:text-sky-400">#{{ buildNumber }}</span>
                         <Tag :color="getBuildResultColor(buildResult)" class="text-[10px] px-1 py-0 m-0 border-0 leading-tight">
-                          {{ buildResult || 'RUNNING' }}
+                          {{ getBuildStatus(buildResult || 'BUILDING').label }}
                         </Tag>
                       </div>
                       <span v-if="currentBuildCommits.length > 0" class="text-[11px] text-cyan-600 dark:text-cyan-400 font-sans">
@@ -310,6 +309,7 @@ import {
   type JobCommitItem,
 } from '@/api/cicd';
 import { useMessage } from '@/hooks/web/useMessage';
+import { getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
 import dayjs from 'dayjs';
 
 import { Terminal } from 'xterm';

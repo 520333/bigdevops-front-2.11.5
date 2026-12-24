@@ -8,7 +8,7 @@ import type { AxiosTransform, CreateAxiosOptions } from './axiosTransform';
 import { VAxios } from './Axios';
 import { checkStatus } from './checkStatus';
 import { useGlobSetting } from '@/hooks/setting';
-import { useMessage } from '@/hooks/web/useMessage';
+import { showRequestError, useMessage } from '@/hooks/web/useMessage';
 import { RequestEnum, ResultEnum, ContentTypeEnum } from '@/enums/httpEnum';
 import { isString, isUndefined, isNull, isEmpty } from '@/utils/is';
 import { getToken } from '@/utils/auth';
@@ -91,7 +91,7 @@ const transform: AxiosTransform = {
     if (options.errorMessageMode === 'modal') {
       createErrorModal({ title: t('sys.api.errorTip'), content: timeoutMsg });
     } else if (options.errorMessageMode === 'message') {
-      createMessage.error({ content: timeoutMsg, key: timeoutMsg });
+      showRequestError({ content: timeoutMsg, key: timeoutMsg });
     }
 
     throw new Error(timeoutMsg || t('sys.api.apiRequestFailed'));
@@ -217,7 +217,7 @@ const transform: AxiosTransform = {
         if (errorMessageMode === 'modal') {
           createErrorModal({ title: t('sys.api.errorTip'), content: errMessage });
         } else if (errorMessageMode === 'message') {
-          createMessage.error(errMessage);
+          showRequestError(errMessage);
         }
         return Promise.reject(error);
       }

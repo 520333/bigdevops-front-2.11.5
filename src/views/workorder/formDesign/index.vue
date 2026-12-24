@@ -14,14 +14,14 @@
             <TableAction :actions="[
               {
                 icon: 'clarity:note-edit-line',
-                tooltip: '设计表单',
+                label: '设计',
                 onClick: handleEdit.bind(null, record),
                 auth: 'POST:/api/workorder/updateFormDesign'
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除表单',
+                label: '删除',
                 popConfirm: {
                   title: '是否确认删除该表单?',
                   placement: 'left',
@@ -110,7 +110,7 @@ export default defineComponent({
       bordered: true,
       showIndexColumn: false,
       actionColumn: {
-        width: 80,
+        width: 120,
         title: '操作',
         dataIndex: 'action',
       },

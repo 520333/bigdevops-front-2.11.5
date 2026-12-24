@@ -4,55 +4,37 @@
       @register="registerTable"
       :rowSelection="{ type: 'checkbox', selectedRowKeys: checkedKeys, onChange: onSelectChange }"
     >
+      <template #tableTitle>
+        <ScopeFilter
+          v-model:cluster="selectedCluster"
+          v-model:namespace="selectedNamespace"
+          v-model:keyword="keyword"
+          :clusterOptions="clusterOptions"
+          :namespaceOptions="namespaceOptions"
+          placeholder="搜索 ConfigMap 名称"
+          @cluster-change="handleClusterChange"
+          @namespace-change="handleNamespaceChange"
+          @search="handleReload"
+        />
+      </template>
       <template #toolbar>
         <div class="flex items-center space-x-3 flex-wrap gap-y-2">
-          <span class="font-semibold text-gray-700 dark:text-gray-300">目标集群:</span>
-          <a-select
-            id="cm-cluster-select"
-            v-model:value="selectedCluster"
-            style="width: 180px"
-            placeholder="请选择 K8s 集群"
-            :options="clusterOptions"
-            show-search
-            @change="handleClusterChange"
-          />
-
-          <span class="font-semibold text-gray-700 dark:text-gray-300">命名空间:</span>
-          <a-select
-            id="cm-namespace-select"
-            v-model:value="selectedNamespace"
-            style="width: 180px"
-            placeholder="请选择 Namespace"
-            :options="namespaceOptions"
-            show-search
-            @change="handleNamespaceChange"
-          />
-
-          <a-input-search
-            id="cm-keyword-search"
-            v-model:value="keyword"
-            placeholder="搜索 ConfigMap 名称"
-            style="width: 240px"
-            enter-button
-            @search="handleReload"
-          />
           <a-button type="primary" @click="handleCreateCm">
             新增 ConfigMap
           </a-button>
 
           <a-popconfirm
+            v-if="checkedKeys.length"
             title="确定要批量删除选中的 ConfigMap 吗？"
             ok-text="确认删除"
             cancel-text="取消"
-            :disabled="checkedKeys.length === 0"
             @confirm="handleBatchDelete"
           >
-            <a-button type="primary" danger :disabled="checkedKeys.length === 0">
-              批量删除 {{ checkedKeys.length > 0 ? `(${checkedKeys.length})` : '' }}
+            <a-button danger>
+              批量删除 ({{ checkedKeys.length }})
             </a-button>
           </a-popconfirm>
 
-          <a-button @click="handleReload">刷新</a-button>
         </div>
       </template>
 
@@ -63,18 +45,18 @@
               :actions="[
                 {
                   icon: 'ant-design:edit-outlined',
-                  tooltip: '编辑 / 查看 ConfigMap YAML',
+                  label: '编辑',
                   onClick: handleEditYaml.bind(null, record),
                 },
                 {
                   icon: 'ant-design:download-outlined',
-                  tooltip: '下载 YAML 源码',
+                  label: '下载 YAML',
                   onClick: handleDownloadRowYaml.bind(null, record),
                 },
                 {
                   icon: 'ant-design:delete-outlined',
                   color: 'error',
-                  tooltip: '删除 ConfigMap',
+                  label: '删除',
                   popConfirm: {
                     title: `确认删除 ConfigMap [${record.name}] 吗？`,
                     confirm: handleDeleteCm.bind(null, record),
@@ -115,10 +97,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, h } from 'vue';
+  import { ref, h } from 'vue';
   import {
-    Select as ASelect,
-    InputSearch as AInputSearch,
     Button as AButton,
     Modal as AModal,
     Popconfirm as APopconfirm,
@@ -126,8 +106,6 @@
   } from 'ant-design-vue';
   import { BasicTable, useTable, TableAction, BasicColumn } from '@/components/Table';
   import {
-    getClusterForSelect,
-    getK8sNamespaceList,
     getK8sConfigMapList,
     getK8sConfigMapYaml,
     createK8sConfigMap,
@@ -136,20 +114,32 @@
     deleteK8sConfigMapBatch,
   } from '@/api/demo/system';
   import { useMessage } from '@/hooks/web/useMessage';
+  import ScopeFilter from '../components/ScopeFilter.vue';
+  import { useK8sScope } from '../components/useK8sScope';
   import { Codemirror } from 'vue-codemirror';
   import { oneDark } from '@codemirror/theme-one-dark';
   import { yaml } from '@codemirror/lang-yaml';
 
   const { createMessage } = useMessage();
 
-  const selectedCluster = ref<string>('');
-  const selectedNamespace = ref<string>('');
-  const keyword = ref<string>('');
   const checkedKeys = ref<string[]>([]);
   const extensions = [yaml(), oneDark];
 
-  const clusterOptions = ref<Array<{ label: string; value: string }>>([]);
-  const namespaceOptions = ref<Array<{ label: string; value: string }>>([]);
+  const {
+    selectedCluster,
+    selectedNamespace,
+    keyword,
+    clusterOptions,
+    namespaceOptions,
+    handleClusterChange,
+    handleNamespaceChange,
+  } = useK8sScope({
+    clear: () => {
+      checkedKeys.value = [];
+      setTableData([]);
+    },
+    load: () => reload(),
+  });
 
   const modalVisible = ref(false);
   const modalLoading = ref(false);
@@ -187,7 +177,6 @@ data:
   ];
 
   const [registerTable, { reload, getDataSource, setTableData }] = useTable({
-    title: 'ConfigMap 配置字典列表',
     api: async function load() {
       const clusterName = selectedCluster.value;
       const namespace = selectedNamespace.value;
@@ -206,6 +195,9 @@ data:
           ...item,
           key: `${item.namespace}/${item.name}`,
         }));
+        checkedKeys.value = checkedKeys.value.filter((key) =>
+          list.some((item: any) => item.key === key),
+        );
         return { items: list, total: res?.total || 0 };
       } catch (e: any) {
         // Axios 响应拦截器已统一进行异常提示，此处捕获异常并返回空数据兜底
@@ -223,7 +215,7 @@ data:
     useSearchForm: false,
     showTableSetting: true,
     clickToRowSelect: true,
-    actionColumn: { width: 150, title: '操作', dataIndex: 'action', key: 'action', fixed: 'right' },
+    actionColumn: { width: 170, title: '操作', dataIndex: 'action', key: 'action', fixed: 'right' },
   });
 
   function onSelectChange(keys: any[]) { checkedKeys.value = keys; }
@@ -242,7 +234,6 @@ data:
   function downloadCurrentYaml() {
     const filename = activeName.value ? `${activeName.value}.yaml` : 'configmap.yaml';
     triggerDownload(filename, cmYamlContent.value);
-    createMessage.success(`YAML 文件 [${filename}] 下载中...`);
   }
 
   async function handleDownloadRowYaml(record: Recordable) {
@@ -257,55 +248,6 @@ data:
       console.error(e);
       createMessage.error({ content: '获取 YAML 失败: ' + (e.message || e), key: 'download_cm_yaml' });
     }
-  }
-
-  onMounted(async () => {
-    try {
-      const res = await getClusterForSelect();
-      const list = Array.isArray(res) ? res : res?.items || res?.result || [];
-      clusterOptions.value = list.map((item: any) => ({
-        label: typeof item === 'object' ? (item.label || item.value || item.nameZh || item.name) : item,
-        value: typeof item === 'object' ? (item.value || item.name || item.label) : item,
-      }));
-
-      if (clusterOptions.value.length > 0) {
-        selectedCluster.value = clusterOptions.value[0].value;
-        await loadNamespaceList(selectedCluster.value);
-        await reload();
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  });
-
-  async function loadNamespaceList(clusterName: string) {
-    if (!clusterName) return;
-    try {
-      const res = await getK8sNamespaceList({ clusterName });
-      if (clusterName !== selectedCluster.value) return;
-      const nsList = Array.isArray(res) ? res : res?.items || res?.result || [];
-      namespaceOptions.value = [{ label: '全部命名空间', value: '' }, ...nsList.map((ns: string) => ({ label: ns, value: ns }))];
-      selectedNamespace.value = '';
-    } catch (e) {
-      console.error(e);
-      namespaceOptions.value = [{ label: '全部命名空间', value: '' }];
-      selectedNamespace.value = '';
-    }
-  }
-
-  async function handleClusterChange(val: string) {
-    // v-model 已经更新了选中值；先清空列表，避免对新集群误操作旧集群的资源
-    checkedKeys.value = [];
-    setTableData([]);
-    await loadNamespaceList(val);
-    if (val !== selectedCluster.value) return;
-    await reload();
-  }
-
-  async function handleNamespaceChange() {
-    checkedKeys.value = [];
-    setTableData([]);
-    await reload();
   }
 
   async function handleReload() {

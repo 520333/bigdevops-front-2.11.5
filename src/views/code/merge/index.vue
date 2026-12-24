@@ -11,7 +11,7 @@
           v-auth="'POST:/api/code/createMergeRequest'"
           @click="handleCreateMR"
         >
-          新建合并请求
+          新增合并请求
         </a-button>
       </template>
 
@@ -127,7 +127,7 @@
   function handleCreateMR() {
     const searchParams = getSearchParams();
     if (!searchParams.serverId || (!searchParams.repoId && !searchParams.fullName)) {
-      message.warning('请先在搜索栏选择“所属Git实例”和“所属仓库”再新建合并请求！');
+      message.warning('请先在搜索栏选择“所属Git实例”和“所属仓库”再新增合并请求！');
       return;
     }
     openModal(true, { searchParams });

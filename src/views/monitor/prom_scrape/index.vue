@@ -26,19 +26,19 @@
             {
               icon: 'clarity:note-edit-line',
               onClick: handleEdit.bind(null, record),
-              tooltip: '编辑采集任务',
+              label: '编辑',
               auth: 'POST:/api/monitor/updateMonitorPromScrapeJob'
             },
             {
               icon: 'ant-design:copy-outlined',
               onClick: handleCopy.bind(null, record),
-              tooltip: '复制采集任务',
+              label: '复制',
               auth: 'POST:/api/monitor/createMonitorPromScrapeJob'
             },
             {
               icon: 'ant-design:delete-outlined',
               color: 'error',
-              tooltip: '删除采集任务',
+              label: '删除',
               popConfirm: {
                 title: '是否确认删除该采集任务？',
                 placement: 'left',
@@ -89,7 +89,7 @@ export default defineComponent({
       bordered: true,
       showIndexColumn: false,
       actionColumn: {
-        width: 120,
+        width: 170,
         title: '操作',
         dataIndex: 'action',
       },

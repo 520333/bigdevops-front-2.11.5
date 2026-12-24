@@ -4,7 +4,7 @@
       <template #toolbar>
         <a-button type="primary" preIcon="ant-design:plus-outlined" v-auth="'POST:/api/nacos/createInstance'"
           @click="handleCreate">
-          新建 Nacos 实例
+          新增 Nacos 实例
         </a-button>
       </template>
 
@@ -13,7 +13,6 @@
           <TableAction :actions="[
             {
               label: '测试',
-              tooltip: '在线测试连通性',
               auth: 'POST:/api/nacos/testInstanceConnection',
               onClick: handleTestConnect.bind(null, record),
             },
@@ -66,7 +65,7 @@ defineOptions({ name: 'NacosInstanceManagement' });
 
 const { createMessage } = useMessage();
 const isUpdate = ref(false);
-const modalTitle = ref('新建 Nacos 实例');
+const modalTitle = ref('新增 Nacos 实例');
 const currentRecord = ref<any>(null);
 
 const [registerTable, { reload }] = useTable({
@@ -86,7 +85,7 @@ const [registerTable, { reload }] = useTable({
     showQuickJumper: true,
   },
   actionColumn: {
-    width: 160,
+    width: 170,
     title: '操作',
     dataIndex: 'action',
     key: 'action',
@@ -104,7 +103,7 @@ const [registerModal, { openModal, closeModal, setModalProps }] = useModal();
 
 async function handleCreate() {
   isUpdate.value = false;
-  modalTitle.value = '新建 Nacos 实例';
+  modalTitle.value = '新增 Nacos 实例';
   openModal(true);
   await nextTick();
   await resetFields();

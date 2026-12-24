@@ -44,19 +44,19 @@
             {
               icon: 'clarity:note-edit-line',
               onClick: handleEdit.bind(null, record),
-              tooltip: '编辑聚合规则',
+              label: '编辑',
               auth: 'POST:/api/monitor/updateMonitorPromRecordRule'
             },
             {
               icon: 'ant-design:copy-outlined',
               onClick: handleCopy.bind(null, record),
-              tooltip: '复制聚合规则',
+              label: '复制',
               auth: 'POST:/api/monitor/createMonitorPromRecordRule'
             },
             {
               icon: 'ant-design:delete-outlined',
               color: 'error',
-              tooltip: '删除聚合规则',
+              label: '删除',
               popConfirm: {
                 title: '是否确认删除该聚合规则？',
                 placement: 'left',
@@ -111,7 +111,7 @@ export default defineComponent({
       showIndexColumn: false,
       rowKey: 'id',
       actionColumn: {
-        width: 120,
+        width: 170,
         title: '操作',
         dataIndex: 'action',
       },

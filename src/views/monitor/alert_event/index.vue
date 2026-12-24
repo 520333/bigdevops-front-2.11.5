@@ -32,21 +32,21 @@
             {
               icon: 'bi:bell-slash',
               onClick: handleSilence.bind(null, record),
-              tooltip: '屏蔽告警',
+              label: '屏蔽',
               ifShow: () => record.status !== 'silenced' && record.status !== 'resolved',
               auth: 'POST:/api/monitor/alertManagerEventSilence/:id'
             },
             {
               icon: 'bi:bell',
               onClick: handleUnSilence.bind(null, record),
-              tooltip: '解除屏蔽',
+              label: '解除屏蔽',
               ifShow: () => record.status === 'silenced',
               auth: 'POST:/api/monitor/alertManagerEventUnSilence/:id'
             },
             {
               icon: 'ant-design:check-circle-outlined',
               color: 'success',
-              tooltip: '认领告警',
+              label: '认领',
               ifShow: () => record.status !== 'renling' && record.status !== 'resolved',
               popConfirm: {
                 title: '是否确认认领该告警事件？',
@@ -107,7 +107,7 @@ export default defineComponent({
       bordered: true,
       showIndexColumn: false,
       actionColumn: {
-        width: 100,
+        width: 170,
         title: '操作',
         dataIndex: 'action',
       },

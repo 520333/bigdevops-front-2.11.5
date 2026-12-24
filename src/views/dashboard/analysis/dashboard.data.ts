@@ -12,16 +12,18 @@ export const BUILD_COLORS = {
 interface BuildStatus {
   label: string;
   color: string;
+  /** 标签颜色 */
+  tag: string;
   icon: string;
 }
 
 export const BUILD_STATUS: Record<string, BuildStatus> = {
-  FAILURE: { label: '失败', color: BUILD_COLORS.failure, icon: 'lucide:circle-x' },
-  BUILDING: { label: '构建中', color: BUILD_COLORS.building, icon: 'lucide:loader' },
-  UNSTABLE: { label: '不稳定', color: BUILD_COLORS.other, icon: 'lucide:circle-alert' },
-  ABORTED: { label: '已中止', color: BUILD_COLORS.other, icon: 'lucide:circle-slash' },
-  SUCCESS: { label: '成功', color: BUILD_COLORS.success, icon: 'lucide:circle-check' },
-  NOT_BUILT: { label: '未构建', color: BUILD_COLORS.other, icon: 'lucide:circle-dashed' },
+  FAILURE: { label: '失败', color: BUILD_COLORS.failure, tag: 'error', icon: 'lucide:circle-x' },
+  BUILDING: { label: '构建中', color: BUILD_COLORS.building, tag: 'processing', icon: 'lucide:loader' },
+  UNSTABLE: { label: '不稳定', color: BUILD_COLORS.other, tag: 'warning', icon: 'lucide:circle-alert' },
+  ABORTED: { label: '已中止', color: BUILD_COLORS.other, tag: 'default', icon: 'lucide:circle-slash' },
+  SUCCESS: { label: '成功', color: BUILD_COLORS.success, tag: 'success', icon: 'lucide:circle-check' },
+  NOT_BUILT: { label: '未构建', color: BUILD_COLORS.other, tag: 'default', icon: 'lucide:circle-dashed' },
 };
 
 export function getBuildStatus(result: string): BuildStatus {

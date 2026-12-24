@@ -10,13 +10,13 @@
             :actions="[
               {
                 icon: 'clarity:info-standard-line',
-                tooltip: '查看详情',
+                label: '详情',
                 onClick: () => handleViewDetail(record),
                 auth: 'GET:/api/jobexec/getJobExecTaskOne/:id'
               },
               {
                 icon: 'ant-design:play-circle-outlined',
-                tooltip: '执行开始任务',
+                label: '开始',
                 color: 'success',
                 ifShow: () => !record.status || record.status === 'pending',
                 popConfirm: {
@@ -28,7 +28,7 @@
               },
               {
                 icon: 'ant-design:pause-circle-outlined',
-                tooltip: '暂停任务',
+                label: '暂停',
                 color: 'warning',
                 ifShow: () => record.status === 'running',
                 popConfirm: {
@@ -40,7 +40,7 @@
               },
               {
                 icon: 'ant-design:caret-right-outlined',
-                tooltip: '继续/恢复任务',
+                label: '继续',
                 color: 'success',
                 ifShow: () => record.status === 'paused',
                 popConfirm: {
@@ -130,7 +130,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 160, 
+      width: 170, 
       title: '操作',
       dataIndex: 'action',
     },

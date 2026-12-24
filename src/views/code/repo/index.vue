@@ -1,7 +1,7 @@
 <template>
   <PageWrapper
     title="代码仓库管理"
-    content="集中管理企业代码资产，支持从 GitLab/GitHub 等平台同步或新建仓库。"
+    content="集中管理企业代码资产，支持从 GitLab/GitHub 等平台同步或新增仓库。"
   >
     <BasicTable @register="registerTable">
       <template #toolbar>
@@ -11,7 +11,7 @@
           v-auth="'POST:/api/code/createCodeGitRepo'"
           @click="handleCreate"
         >
-          新建仓库
+          新增仓库
         </a-button>
       </template>
 
@@ -25,13 +25,13 @@
             :actions="[
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑仓库',
+                label: '编辑',
                 auth: 'POST:/api/code/updateCodeGitRepo',
                 onClick: () => handleEdit(record),
               },
               {
                 icon: 'ant-design:usergroup-add-outlined',
-                tooltip: '成员权限管理',
+                label: '成员',
                 auth: 'GET:/api/code/getRepoMembers',
                 onClick: () => handleManageMembers(record),
               },
@@ -88,7 +88,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 100,
+      width: 120,
       title: '操作',
       dataIndex: 'action',
     },

@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="新建合并请求" @ok="handleSubmit">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="新增合并请求" @ok="handleSubmit">
     <BasicForm @register="registerForm" />
   </BasicModal>
 </template>

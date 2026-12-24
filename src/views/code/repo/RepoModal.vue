@@ -27,7 +27,7 @@
             </template>
           </ApiSelect>
           <a-button type="primary" preIcon="ant-design:plus-outlined" @click="handleOpenNamespace(model.serverId)">
-            新建群组
+            新增群组
           </a-button>
         </div>
       </template>
@@ -35,7 +35,7 @@
     </BasicForm>
   </BasicModal>
 
-  <!-- ✨ 挂载新建命名空间弹窗 -->
+  <!-- ✨ 挂载新增命名空间弹窗 -->
   <NamespaceModal @register="registerNamespaceModal" @success="handleNamespaceSuccess" />
 </template>
 
@@ -46,7 +46,7 @@ import { useModal } from '@/components/Modal'; // 引入 hook
 import { BasicForm, useForm, ApiSelect } from '@/components/Form'; // 引入 ApiSelect
 import { createCodeGitRepo, updateCodeGitRepo, getGitNamespaces } from '@/api/code/repo'; // 补上 getGitNamespaces
 import { formSchema } from './repo.data';
-import NamespaceModal from './NamespaceModal.vue'; // 引入新建群组弹窗
+import NamespaceModal from './NamespaceModal.vue'; // 引入新增群组弹窗
 import { useMessage } from '@/hooks/web/useMessage';
 import { Tag } from 'ant-design-vue';
 
@@ -91,7 +91,7 @@ const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data
 // ✨ 注册 Namespace 弹窗
 const [registerNamespaceModal, { openModal: openNamespaceModal }] = useModal();
 
-// 打开新建群组弹窗
+// 打开新增群组弹窗
 function handleOpenNamespace(serverId: number) {
   if (!serverId) {
     createMessage.warning('请先选择所属 Git 实例！');
@@ -108,7 +108,7 @@ function handleNamespaceSuccess() {
   refreshKey.value = Date.now(); 
 }
 
-const getTitle = computed(() => (!unref(isUpdate) ? '新建代码仓库' : '编辑仓库配置'));
+const getTitle = computed(() => (!unref(isUpdate) ? '新增代码仓库' : '编辑仓库配置'));
 
 async function handleSubmit() {
   try {

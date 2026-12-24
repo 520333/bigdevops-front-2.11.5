@@ -1,6 +1,6 @@
 <!-- src/views/code/repo/NamespaceModal.vue -->
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="新建命名空间 (群组)" @ok="handleSubmit">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="新增命名空间 (群组)" @ok="handleSubmit">
     <BasicForm @register="registerForm" />
   </BasicModal>
 </template>

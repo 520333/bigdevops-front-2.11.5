@@ -40,26 +40,26 @@
             :actions="[
               {
                 icon: 'clarity:note-edit-line',
-                tooltip: '编辑角色',
+                label: '编辑',
                 onClick: handleEdit.bind(null, record),
                 auth: 'POST:/api/system/updateRole'
               },
               {
                 icon: 'ant-design:usergroup-add-outlined',
-                tooltip: '分配用户',
+                label: '用户',
                 onClick: handleAssignUsers.bind(null, record),
                 auth: 'POST:/api/system/updateRole',
               },
               {
                 icon: 'ant-design:safety-certificate-outlined',
-                tooltip: '服务基线数据权限',
+                label: '数据权限',
                 onClick: handleOpenJobPerm.bind(null, record),
                 auth: 'POST:/api/system/updateRole',
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除角色',
+                label: '删除',
                 popConfirm: {
                   title: '是否确认删除',
                   placement: 'left',
@@ -135,7 +135,7 @@
         bordered: true,
         showIndexColumn: false,
         actionColumn: {
-          width: 160,
+          width: 170,
           title: '操作',
           dataIndex: 'action',
         },

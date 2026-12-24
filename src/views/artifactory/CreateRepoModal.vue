@@ -2,7 +2,7 @@
   <BasicModal
     v-bind="$attrs"
     @register="registerModal"
-    title="新建 Artifactory 项目 / 仓库"
+    title="新增 Artifactory 项目 / 仓库"
     :canFullscreen="false"
     width="560px"
     okText="立即创建"

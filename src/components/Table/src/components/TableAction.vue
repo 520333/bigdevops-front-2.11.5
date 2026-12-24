@@ -2,44 +2,52 @@
   <div :class="[prefixCls, getAlign]" @click="onCellClick">
     <template v-for="(action, index) in getActions" :key="`${index}-${action.label}`">
       <Tooltip v-if="action.tooltip" v-bind="getTooltip(action.tooltip)">
-        <PopConfirmButton v-bind="omit(action, 'icon')">
-          <Icon :icon="action.icon" :class="{ 'mr-1': !!action.label }" v-if="action.icon" />
+        <PopConfirmButton v-bind="omit(action, 'icon', 'tooltip')">
           <template v-if="action.label">{{ action.label }}</template>
+          <Icon v-else :icon="action.icon" />
         </PopConfirmButton>
       </Tooltip>
       <PopConfirmButton v-else v-bind="omit(action, 'icon')">
-        <Icon :icon="action.icon" :class="{ 'mr-1': !!action.label }" v-if="action.icon" />
         <template v-if="action.label">{{ action.label }}</template>
+        <Icon v-else :icon="action.icon" />
       </PopConfirmButton>
       <Divider
         type="vertical"
         class="action-divider"
-        v-if="divider && index < getActions.length - 1"
+        v-if="divider && (index < getActions.length - 1 || getMoreActions.length > 0)"
       />
     </template>
-    <Dropdown
-      :trigger="['hover']"
-      :dropMenuList="getDropdownList"
-      popconfirm
-      v-if="dropDownActions && getDropdownList.length > 0"
-    >
-      <slot name="more"></slot>
-      <a-button type="link" size="small" v-if="!$slots.more">
-        <MoreOutlined class="icon-more" />
-      </a-button>
+    <Dropdown v-if="getMoreActions.length > 0" :trigger="['hover', 'click']" placement="bottomRight">
+      <slot name="more">
+        <a-button type="link" size="small" @click.stop>更多</a-button>
+      </slot>
+      <template #overlay>
+        <Menu>
+          <MenuItem
+            v-for="(action, index) in getMoreActions"
+            :key="`${index}-${getText(action)}`"
+            :disabled="!!action.disabled"
+            :danger="action.color === 'error'"
+            :title="isString(action.tooltip) ? action.tooltip : ''"
+            @click="handleMore(action)"
+          >
+            <Icon v-if="action.icon" :icon="action.icon" class="mr-2" />
+            <span>{{ getText(action) }}</span>
+          </MenuItem>
+        </Menu>
+      </template>
     </Dropdown>
   </div>
 </template>
 <script lang="ts" setup>
   import { PropType, computed, toRaw, unref } from 'vue';
-  import { MoreOutlined } from '@ant-design/icons-vue';
-  import { Divider, Tooltip, TooltipProps } from 'ant-design-vue';
+  import { Divider, Dropdown, Menu, MenuItem, Tooltip, TooltipProps } from 'ant-design-vue';
   import Icon from '@/components/Icon/Icon.vue';
   import { ActionItem, TableActionType } from '@/components/Table';
   import { PopConfirmButton } from '@/components/Button';
-  import { Dropdown } from '@/components/Dropdown';
   import { useDesign } from '@/hooks/web/useDesign';
   import { useTableContext } from '../hooks/useTableContext';
+  import { useMessage } from '@/hooks/web/useMessage';
   import { usePermission } from '@/hooks/web/usePermission';
   import { isBoolean, isFunction, isString } from '@/utils/is';
   import { propTypes } from '@/utils/propTypes';
@@ -68,7 +76,11 @@
     table = useTableContext();
   }
 
+  // 一行最多直接显示的操作数，其余收进“更多”
+  const MAX_VISIBLE = 2;
+
   const { hasPermission } = usePermission();
+  const { createConfirm } = useMessage();
   function isIfShow(action: ActionItem): boolean {
     const ifShow = action.ifShow;
 
@@ -83,42 +95,53 @@
     return isIfShow;
   }
 
-  const getActions = computed(() => {
-    return (toRaw(props.actions) || [])
-      .filter((action) => {
-        return hasPermission(action.auth) && isIfShow(action);
-      })
-      .map((action) => {
-        const { popConfirm } = action;
-        return {
-          getPopupContainer: () => unref((table as any)?.wrapRef) ?? document.body,
-          type: 'link',
-          size: 'small',
-          ...action,
-          ...(popConfirm || {}),
-          onConfirm: popConfirm?.confirm,
-          onCancel: popConfirm?.cancel,
-          enable: !!popConfirm,
-        };
-      });
-  });
+  const getAllActions = computed(() =>
+    [...(toRaw(props.actions) || []), ...(toRaw(props.dropDownActions) || [])].filter(
+      (action) => hasPermission(action.auth) && isIfShow(action),
+    ),
+  );
 
-  const getDropdownList = computed((): any[] => {
-    const list = (toRaw(props.dropDownActions) || []).filter((action) => {
-      return hasPermission(action.auth) && isIfShow(action);
-    });
-    return list.map((action, index) => {
-      const { label, popConfirm } = action;
+  const getActions = computed(() => {
+    return getAllActions.value.slice(0, MAX_VISIBLE).map((action) => {
+      const { popConfirm } = action;
       return {
+        getPopupContainer: () => unref((table as any)?.wrapRef) ?? document.body,
+        type: 'link' as const,
+        size: 'small' as const,
         ...action,
-        ...popConfirm,
+        ...(popConfirm || {}),
         onConfirm: popConfirm?.confirm,
         onCancel: popConfirm?.cancel,
-        text: label,
-        divider: index < list.length - 1 ? props.divider : false,
+        enable: !!popConfirm,
       };
     });
   });
+
+  const getMoreActions = computed(() => getAllActions.value.slice(MAX_VISIBLE));
+
+  function getText(action: ActionItem) {
+    return action.label || (isString(action.tooltip) ? action.tooltip : '');
+  }
+
+  // 菜单点击后会收起，气泡确认框没有位置可依附，所以用对话框确认
+  function handleMore(action: ActionItem) {
+    const { popConfirm } = action;
+    if (!popConfirm) {
+      action.onClick?.();
+      return;
+    }
+    createConfirm({
+      iconType: 'warning',
+      title: popConfirm.title,
+      content: '',
+      okText: popConfirm.okText,
+      cancelText: popConfirm.cancelText,
+      okButtonProps: { danger: action.color === 'error' },
+      // 失败时请求层已经提示过，这里直接关闭
+      onOk: () => Promise.resolve(popConfirm.confirm?.()).catch(() => {}),
+      onCancel: popConfirm.cancel,
+    });
+  }
 
   const getAlign = computed(() => {
     const columns = (table as TableActionType)?.getColumns?.() || [];
@@ -184,15 +207,6 @@
     .ant-divider,
     .ant-divider-vertical {
       margin: 0 2px;
-    }
-
-    .icon-more {
-      transform: rotate(90deg);
-
-      svg {
-        font-size: 1.1em;
-        font-weight: 700;
-      }
     }
   }
 </style>

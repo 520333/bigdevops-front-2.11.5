@@ -30,19 +30,19 @@
             :actions="[
               {
                 icon: 'clarity:info-standard-line',
-                tooltip: '查看用户详情',
+                label: '详情',
                 onClick: handleView.bind(null, record),
               },
               {
                 icon: 'clarity:note-edit-line',
-                tooltip: '编辑用户资料',
+                label: '编辑',
                 onClick: handleEdit.bind(null, record),
                 auth: 'POST:/api/system/updateAccount'
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除此账号',
+                label: '删除',
                 popConfirm: {
                   title: '是否确认删除',
                   placement: 'left',
@@ -108,7 +108,7 @@
           return info;
         },
         actionColumn: {
-          width: 120,
+          width: 170,
           title: '操作',
           dataIndex: 'action',
         },

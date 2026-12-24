@@ -9,6 +9,7 @@
           <TableAction :actions="[
             {
               icon: 'clarity:note-edit-line',
+              label: '编辑',
               onClick: handleEdit.bind(null, record),
               // onClick: (e) => { e.stopPropagation(); handleEdit(record); },
               auth: 'POST:/api/system/updateApi'
@@ -16,6 +17,7 @@
             },
             {
               icon: 'ant-design:delete-outlined',
+              label: '删除',
               color: 'error',
               popConfirm: {
                 title: '是否确认删除',
@@ -78,7 +80,7 @@ export default defineComponent({
       expandRowByClick: true,
       canResize: true,
       actionColumn: {
-        width: 80,
+        width: 120,
         title: '操作',
         dataIndex: 'action',
       },

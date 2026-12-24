@@ -1,5 +1,5 @@
 <template>
-  <BasicDrawer v-bind="$attrs" @register="registerDrawer" showFooter :title="isUpdate ? '编辑JOB' : '新建JOB'" width="70%"
+  <BasicDrawer v-bind="$attrs" @register="registerDrawer" showFooter :title="isUpdate ? '编辑服务基线' : '新增服务基线'" width="70%"
     @ok="handleSubmit" :okText="isUpdate ? '保存并同步' : '立即创建'">
     <div class="flex flex-col gap-4 py-2 px-3">
       <BasicForm @register="registerForm">

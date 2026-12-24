@@ -5,6 +5,7 @@ import { getJenkinsPipelineList, getJobProjectOptions } from '@/api/cicd';
 import { getCodeGitServerList } from '@/api/code/server';
 import { getCodeGitRepoList, getRepoBranches } from '@/api/code/repo';
 import { getResourceEcsList, getK8sClusterList } from '@/api/demo/system';
+import { BUILD_STATUS, getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
 import dayjs from 'dayjs';
 
 export const columns: BasicColumn[] = [
@@ -131,20 +132,13 @@ export const columns: BasicColumn[] = [
     width: 105,
     customRender: ({ text }) => {
       const status = text || 'NOT_BUILT';
-      const colorMap: Record<string, string> = {
-        SUCCESS: 'success',
-        FAILURE: 'error',
-        BUILDING: 'processing',
-        ABORTED: 'warning',
-        NOT_BUILT: 'default',
-      };
       return h(
         Tag,
         {
-          color: colorMap[status] || 'default',
+          color: getBuildStatus(status).tag,
           class: status === 'BUILDING' ? 'animate-pulse font-semibold' : 'font-semibold',
         },
-        () => status,
+        () => getBuildStatus(status).label,
       );
     },
   },
@@ -230,11 +224,7 @@ export const searchFormSchema: FormSchema[] = [
       allowClear: true,
       options: [
         { label: '全部', value: '' },
-        { label: 'SUCCESS (成功)', value: 'SUCCESS' },
-        { label: 'FAILURE (失败)', value: 'FAILURE' },
-        { label: 'BUILDING (构建中)', value: 'BUILDING' },
-        { label: 'ABORTED (中断)', value: 'ABORTED' },
-        { label: 'NOT_BUILT (未构建)', value: 'NOT_BUILT' },
+        ...Object.entries(BUILD_STATUS).map(([value, { label }]) => ({ label, value })),
       ],
       onChange: () => {
         if (formActionType && formActionType.submit) {

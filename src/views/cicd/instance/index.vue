@@ -18,14 +18,14 @@
             :actions="[
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑配置',
+                label: '编辑',
                 auth: 'POST:/api/cicd/updateJenkinsInstance',
                 onClick: handleEdit.bind(null, record),
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '删除实例',
+                label: '删除',
                 auth: 'DELETE:/api/cicd/deleteJenkinsInstance',
                 popConfirm: {
                   title: '是否确认删除该 Jenkins 实例？',

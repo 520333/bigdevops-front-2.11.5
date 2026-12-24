@@ -11,7 +11,7 @@
           v-auth="'POST:/api/code/createGitUser'"
           @click="handleCreate"
         >
-          新建用户
+          新增用户
         </a-button>
       </template>
 
@@ -33,7 +33,7 @@
             :actions="[
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑用户',
+                label: '编辑',
                 auth: 'POST:/api/code/updateGitUser',
                 onClick: () => handleEdit(record),
               },
@@ -82,7 +82,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 100,
+      width: 80,
       title: '操作',
       dataIndex: 'action',
     },

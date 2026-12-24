@@ -45,7 +45,7 @@ const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data
   }
 });
 
-const getTitle = computed(() => (!unref(isUpdate) ? '新建远端命名空间/组织' : '编辑命名空间'));
+const getTitle = computed(() => (!unref(isUpdate) ? '新增远端命名空间/组织' : '编辑命名空间'));
 
 async function handleSubmit() {
   try {

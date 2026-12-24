@@ -91,12 +91,6 @@
 
       <!-- 3. 在线用户表格 -->
       <BasicTable v-show="activeTab === 'onlineUser'" @register="registerOnlineTable" class="w-full">
-        <template #toolbar>
-          <a-button type="primary" preIcon="ant-design:reload-outlined" @click="handleReloadOnline">
-            刷新在线列表
-          </a-button>
-        </template>
-
         <template #bodyCell="{ column, record }">
           <!-- 用户角色标签 -->
           <template v-if="column.key === 'roles'">
@@ -141,7 +135,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from 'vue';
-import { Tabs, TabPane, Tag, Badge, Button as AButton } from 'ant-design-vue';
+import { Tabs, TabPane, Tag, Badge } from 'ant-design-vue';
 import { PageWrapper } from '@/components/Page';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { useDrawer } from '@/components/Drawer';
@@ -240,15 +234,11 @@ const [registerOnlineTable, { reload: reloadOnlineTable }] = useTable({
     return data;
   },
   actionColumn: {
-    width: 100,
+    width: 80,
     title: '操作',
     dataIndex: 'operate',
   },
 });
-
-function handleReloadOnline() {
-  reloadOnlineTable();
-}
 
 watch(activeTab, (newTab) => {
   if (newTab === 'auditLog') {

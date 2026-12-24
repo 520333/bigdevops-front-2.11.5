@@ -28,7 +28,7 @@
           />
 
           <Button type="primary" preIcon="ant-design:plus-outlined" @click="handleOpenCreateProject">
-            新建项目
+            新增项目
           </Button>
 
           <Button type="default" preIcon="ant-design:reload-outlined" :loading="loadingRepos" @click="fetchRepositories">

@@ -20,20 +20,20 @@
               :actions="[
                 {
                   icon: 'ant-design:edit-outlined',
-                  tooltip: '编辑模版',
+                  label: '编辑',
                   auth: 'POST:/api/cicd/updateJenkinsPipeline',
                   onClick: handleEditPipeline.bind(null, record),
                 },
                 {
                   icon: 'ant-design:check-circle-outlined',
-                  tooltip: '语法校验',
+                  label: '校验',
                   auth: 'POST:/api/cicd/validateJenkinsPipeline',
                   onClick: handleValidatePipeline.bind(null, record),
                 },
                 {
                   icon: 'ant-design:delete-outlined',
                   color: 'error',
-                  tooltip: '删除模版',
+                  label: '删除',
                   auth: 'DELETE:/api/cicd/deleteJenkinsPipeline',
                   popConfirm: {
                     title: `是否确认删除流水线模版 [${record.name}]？`,
@@ -124,7 +124,7 @@
       showQuickJumper: true,
     },
     actionColumn: {
-      width: 130,
+      width: 170,
       title: '操作',
       dataIndex: 'action',
       key: 'action',

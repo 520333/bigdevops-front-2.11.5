@@ -26,9 +26,6 @@
         >
           打开 Archery 控制台
         </Button>
-        <Button type="default" preIcon="ant-design:reload-outlined" @click="handleRefreshAll">
-          刷新数据
-        </Button>
         <Button
           type="primary"
           preIcon="ant-design:plus-outlined"
@@ -55,11 +52,6 @@
             <TableAction
               :actions="[
                 {
-                  label: '详情',
-                  icon: 'clarity:info-standard-line',
-                  onClick: handleOpenDetail.bind(null, record),
-                },
-                {
                   label: '通过',
                   icon: 'ant-design:check-outlined',
                   color: 'success',
@@ -77,6 +69,11 @@
                     title: '确认立即执行上线？',
                     confirm: handleExecuteConfirm.bind(null, record),
                   },
+                },
+                {
+                  label: '详情',
+                  icon: 'clarity:info-standard-line',
+                  onClick: handleOpenDetail.bind(null, record),
                 },
                 {
                   label: '终止',
@@ -239,7 +236,7 @@ const [registerTable, { reload: reloadTable }] = useTable({
   showTableSetting: true,
   bordered: true,
   actionColumn: {
-    width: 330,
+    width: 170,
     title: '操作',
     dataIndex: 'action',
     fixed: 'right',
@@ -319,11 +316,6 @@ const handleOpenArcheryWeb = () => {
   if (archeryConfig.value.baseUrl) {
     window.open(archeryConfig.value.baseUrl, '_blank');
   }
-};
-
-// 全量刷新
-const handleRefreshAll = () => {
-  reloadTable();
 };
 
 const handleSuccessReload = () => {

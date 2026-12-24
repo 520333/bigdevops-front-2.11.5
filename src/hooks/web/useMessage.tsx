@@ -97,12 +97,33 @@ notification.config({
   duration: 3,
 });
 
+let requestErrorAt = 0;
+
+/** 请求层统一提示接口错误 */
+export function showRequestError(config: Parameters<typeof Message.error>[0]) {
+  requestErrorAt = Date.now();
+  return Message.error(config);
+}
+
+// 接口报错时请求层已经提示了原因，页面的 catch 里往往又提示一次“xx失败”，这里去掉后一次
+const createMessage: typeof Message = {
+  ...Message,
+  error(config, ...args) {
+    if (Date.now() - requestErrorAt < 100) {
+      const key = (config as any)?.key;
+      key && Message.destroy(key);
+      return Promise.resolve(true) as unknown as ReturnType<typeof Message.error>;
+    }
+    return Message.error(config, ...args);
+  },
+};
+
 /**
  * @description: message
  */
 export function useMessage() {
   return {
-    createMessage: Message,
+    createMessage,
     notification: notification as NotifyApi,
     createConfirm,
     createSuccessModal,

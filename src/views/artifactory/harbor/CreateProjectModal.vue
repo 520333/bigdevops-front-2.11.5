@@ -2,7 +2,7 @@
   <BasicModal
     v-bind="$attrs"
     @register="registerModal"
-    title="新建 Harbor 镜像项目"
+    title="新增 Harbor 镜像项目"
     :canFullscreen="false"
     width="560px"
     okText="立即创建"

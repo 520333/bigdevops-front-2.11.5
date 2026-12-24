@@ -4,6 +4,19 @@
       @register="registerTable"
       :rowSelection="{ type: 'checkbox', selectedRowKeys: checkedKeys, onChange: onSelectChange }"
     >
+      <template #tableTitle>
+        <ScopeFilter
+          v-model:cluster="selectedCluster"
+          v-model:namespace="selectedNamespace"
+          v-model:keyword="keyword"
+          :clusterOptions="clusterOptions"
+          :namespaceOptions="namespaceOptions"
+          placeholder="搜索名称或镜像"
+          @cluster-change="handleClusterChange"
+          @namespace-change="handleNamespaceChange"
+          @search="handleReload"
+        />
+      </template>
       <template #toolbar>
         <div class="flex items-center space-x-3 flex-wrap gap-y-2">
           <Button type="primary" @click="handleCreateDeployment">
@@ -12,25 +25,23 @@
 
           <!-- 🚀 批量删除按钮 -->
           <Popconfirm
+            v-if="checkedKeys.length"
             title="确定要批量删除选中的 Deployment 吗？"
             ok-text="确认删除"
             cancel-text="取消"
-            :disabled="checkedKeys.length === 0"
             @confirm="handleBatchDelete"
           >
-            <Button type="primary" danger :disabled="checkedKeys.length === 0">
-              批量删除 {{ checkedKeys.length > 0 ? `(${checkedKeys.length})` : '' }}
+            <Button danger>
+              批量删除 ({{ checkedKeys.length }})
             </Button>
           </Popconfirm>
-
-          <Button @click="handleReload">刷新</Button>
 
           <!-- 🚀 kubectl get deploy -w 实时 Watch 状态提示 -->
           <Tag v-if="isWatching" color="success" class="flex items-center px-2 py-1">
             <template #icon>
               <span class="inline-block w-2 h-2 rounded-full bg-green-500 animate-ping mr-1"></span>
             </template>
-            Watch 实时同步中 (kubectl -w)
+            实时更新中
           </Tag>
         </div>
       </template>
@@ -42,17 +53,17 @@
               :actions="[
                 {
                   icon: 'ant-design:appstore-outlined',
-                  tooltip: '查看该 Deployment 所属 Pod 容器组',
+                  label: 'Pod',
                   onClick: handleGoPods.bind(null, record),
                 },
                 {
                   icon: 'ant-design:sliders-outlined',
-                  tooltip: '扩缩容副本数量 (Scale)',
+                  label: '扩缩容',
                   onClick: handleOpenScale.bind(null, record),
                 },
                 {
                   icon: 'ant-design:redo-outlined',
-                  tooltip: '滚动重启 Deployment (Rollout Restart)',
+                  label: '重启',
                   popConfirm: {
                     title: `确认要对 Deployment [${record.name}] 进行滚动重启吗？`,
                     confirm: handleRolloutRestart.bind(null, record),
@@ -60,18 +71,18 @@
                 },
                 {
                   icon: 'ant-design:edit-outlined',
-                  tooltip: '编辑 / 查看 Deployment YAML',
+                  label: '编辑',
                   onClick: handleEditYaml.bind(null, record),
                 },
                 {
                   icon: 'ant-design:download-outlined',
-                  tooltip: '下载 Deployment YAML 源码',
+                  label: '下载 YAML',
                   onClick: handleDownloadRowYaml.bind(null, record),
                 },
                 {
                   icon: 'ant-design:delete-outlined',
                   color: 'error',
-                  tooltip: '删除 Deployment',
+                  label: '删除',
                   popConfirm: {
                     title: `确认删除 Deployment [${record.name}] 吗？`,
                     confirm: handleDeleteDeployment.bind(null, record),
@@ -121,7 +132,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, onUnmounted } from 'vue';
+  import { ref, onUnmounted } from 'vue';
   import {
     Button,
     Popconfirm,
@@ -130,8 +141,6 @@
   import { BasicTable, useTable, TableAction } from '@/components/Table';
   import { BasicModal, useModal } from '@/components/Modal';
   import {
-    getClusterForSelect,
-    getK8sNamespaceList,
     getK8sDeploymentList,
     getK8sDeploymentYaml,
     createK8sDeployment,
@@ -140,8 +149,10 @@
     deleteK8sDeployment,
     deleteK8sDeploymentBatch,
   } from '@/api/demo/system';
-  import { columns, searchFormSchema } from '../deployment/deployment.data';
+  import { columns } from '../deployment/deployment.data';
   import { useMessage } from '@/hooks/web/useMessage';
+  import ScopeFilter from '../components/ScopeFilter.vue';
+  import { useK8sScope } from '../components/useK8sScope';
   import { useGo } from '@/hooks/web/usePage';
   import { useGlobSetting } from '@/hooks/setting';
   import { getToken } from '@/utils/auth';
@@ -154,14 +165,24 @@
   const { createMessage } = useMessage();
   const go = useGo();
 
-  const selectedCluster = ref<string>('');
-  const selectedNamespace = ref<string>('');
-  const keyword = ref<string>('');
   const checkedKeys = ref<string[]>([]);
   const extensions = [yaml(), oneDark];
 
-  const clusterOptions = ref<Array<{ label: string; value: string }>>([]);
-  const namespaceOptions = ref<Array<{ label: string; value: string }>>([]);
+  const {
+    selectedCluster,
+    selectedNamespace,
+    keyword,
+    clusterOptions,
+    namespaceOptions,
+    handleClusterChange,
+    handleNamespaceChange,
+  } = useK8sScope({
+    clear: () => {
+      checkedKeys.value = [];
+      setTableData([]);
+    },
+    load: () => reload(),
+  });
 
   const [registerYamlModal, { openModal: openYamlModal, setModalProps: setYamlModalProps, closeModal: closeYamlModal }] = useModal();
   const isCreate = ref(false);
@@ -173,6 +194,8 @@
   const scaleModalVisible = ref(false);
   const isWatching = ref(false);
   let watchWs: WebSocket | null = null;
+  let watchScope = '';
+  let left = false;
 
   const defaultDeploymentYaml = `apiVersion: apps/v1
 kind: Deployment
@@ -223,7 +246,6 @@ spec:
   function downloadCurrentYaml() {
     const filename = activeName.value ? `${activeName.value}.yaml` : 'deployment.yaml';
     triggerDownload(filename, deploymentYamlContent.value);
-    createMessage.success(`YAML 文件 [${filename}] 下载中...`);
   }
 
   async function handleDownloadRowYaml(record: Recordable) {
@@ -244,51 +266,54 @@ spec:
     }
   }
 
-  const [registerTable, { reload, getDataSource, setTableData, getForm }] = useTable({
-    title: 'K8s Deployment 控制器列表',
-    api: async (params) => {
-      selectedCluster.value = params.clusterName || selectedCluster.value;
-      selectedNamespace.value = params.namespace || selectedNamespace.value;
-      keyword.value = params.keyword || '';
-
-      if (!selectedCluster.value) {
+  const [registerTable, { reload, getDataSource, setTableData }] = useTable({
+    api: async function load() {
+      const clusterName = selectedCluster.value;
+      const namespace = selectedNamespace.value;
+      // 等待期间切换过集群或命名空间时，改为加载新的，避免显示旧集群的数据
+      const isStale = () =>
+        clusterName !== selectedCluster.value || namespace !== selectedNamespace.value;
+      if (!clusterName) {
         return { items: [], total: 0 };
       }
       try {
         const res = await getK8sDeploymentList({
-          clusterName: selectedCluster.value,
-          namespace: selectedNamespace.value,
+          clusterName,
+          namespace,
           keyword: keyword.value,
         });
+        if (isStale()) return load();
         const list = (res?.items || []).map((item: any) => ({
           ...item,
           key: `${item.namespace}/${item.name}`,
         }));
+        checkedKeys.value = checkedKeys.value.filter((key) =>
+          list.some((item: any) => item.key === key),
+        );
+        // 连接断开或换了集群、命名空间时重新监听
+        initDeploymentWatch();
         return {
           items: list,
           total: res?.total || 0,
         };
       } catch (e: any) {
+        if (isStale()) return load();
         // Axios 响应拦截器已统一进行异常提示，此处捕获异常并返回空数据兜底
         return { items: [], total: 0 };
       }
     },
     columns,
-    formConfig: {
-      schemas: searchFormSchema,
-      autoSubmitOnEnter: true,
-    },
     pagination: {
       showQuickJumper: false,
     },
     immediate: false,
     bordered: true,
     showIndexColumn: false,
-    useSearchForm: true,
+    useSearchForm: false,
     showTableSetting: true,
     clickToRowSelect: true,
     actionColumn: {
-      width: 210,
+      width: 170,
       title: '操作',
       dataIndex: 'action',
       key: 'action',
@@ -298,90 +323,6 @@ spec:
 
   function onSelectChange(keys: any[]) {
     checkedKeys.value = keys;
-  }
-
-  let isInitializing = false;
-
-  // 1. 初始化加载集群列表
-  onMounted(async () => {
-    isInitializing = true;
-    try {
-      const res = await getClusterForSelect();
-      const list = Array.isArray(res) ? res : res?.items || res?.result || [];
-      clusterOptions.value = list.map((item: any) => ({
-        label: typeof item === 'object' ? (item.label || item.value || item.nameZh || item.name) : item,
-        value: typeof item === 'object' ? (item.value || item.name || item.label) : item,
-      }));
-
-      if (clusterOptions.value.length > 0) {
-        selectedCluster.value = clusterOptions.value[0].value;
-        
-        await getForm().updateSchema([
-          {
-            field: 'clusterName',
-            componentProps: {
-              options: clusterOptions.value,
-              onChange: async (val: string) => {
-                if (isInitializing) return;
-                if (!val || val === selectedCluster.value) return;
-                selectedCluster.value = val;
-                selectedNamespace.value = '';
-                checkedKeys.value = [];
-                await loadNamespaceList(val);
-                getForm().setFieldsValue({ namespace: '' });
-                await reload();
-                initDeploymentWatch();
-              },
-            },
-          },
-        ]);
-        
-        await loadNamespaceList(selectedCluster.value);
-        await getForm().setFieldsValue({ clusterName: selectedCluster.value });
-        await reload();
-        initDeploymentWatch();
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      isInitializing = false;
-    }
-  });
-
-  // 2. 加载指定集群的 Namespace 列表
-  async function loadNamespaceList(clusterName: string) {
-    if (!clusterName) return;
-    try {
-      const res = await getK8sNamespaceList({ clusterName });
-      const nsList = Array.isArray(res) ? res : res?.items || res?.result || [];
-      namespaceOptions.value = [
-        { label: '全部命名空间', value: '' },
-        ...nsList.map((ns: string) => ({ label: ns, value: ns })),
-      ];
-      selectedNamespace.value = '';
-      
-      await getForm().updateSchema([
-        {
-          field: 'namespace',
-          componentProps: {
-            options: namespaceOptions.value,
-            onChange: async (val: string) => {
-              if (isInitializing) return;
-              if (val === selectedNamespace.value) return;
-              selectedNamespace.value = val;
-              checkedKeys.value = [];
-              await reload();
-              initDeploymentWatch();
-            },
-          },
-        },
-      ]);
-    } catch (e) {
-      console.error(e);
-      namespaceOptions.value = [{ label: '全部命名空间', value: '' }];
-      selectedNamespace.value = '';
-      await getForm().updateSchema([{ field: 'namespace', componentProps: { options: namespaceOptions.value } }]);
-    }
   }
 
   // 3. 实时 Watch Deployment 变更流 (kubectl get deploy -w)
@@ -405,8 +346,11 @@ spec:
   }
 
   function initDeploymentWatch() {
+    const scope = `${selectedCluster.value}/${selectedNamespace.value}`;
+    if (left || (watchWs && watchWs.readyState <= WebSocket.OPEN && scope === watchScope)) return;
     stopDeploymentWatch();
     if (!selectedCluster.value) return;
+    watchScope = scope;
 
     const apiUrl = globSetting.apiUrl || '';
     let wsHost = '';
@@ -486,7 +430,6 @@ spec:
   async function handleReload() {
     checkedKeys.value = [];
     await reload();
-    initDeploymentWatch();
   }
 
   function handleCreateDeployment() {
@@ -513,7 +456,6 @@ spec:
       });
       createMessage.success({ content: `Deployment [${record.name}] 滚动重启指令已下发`, key: 'restart_deploy' });
       await reload();
-      initDeploymentWatch();
     } catch (e: any) {
       console.error(e);
       createMessage.error({ content: '滚动重启失败: ' + (e.message || e), key: 'restart_deploy' });
@@ -565,7 +507,6 @@ spec:
       }
       closeYamlModal();
       await reload();
-      initDeploymentWatch();
     } catch (e: any) {
       console.error(e);
       createMessage.error('保存失败: ' + (e.message || e));
@@ -584,7 +525,6 @@ spec:
       });
       createMessage.success({ content: `Deployment [${record.name}] 删除成功`, key: 'del_deploy' });
       await reload();
-      initDeploymentWatch();
     } catch (e: any) {
       console.error(e);
       createMessage.error({ content: '删除失败: ' + (e.message || e), key: 'del_deploy' });
@@ -620,7 +560,6 @@ spec:
       createMessage.success({ content: '批量删除操作完成', key: 'batch_del_deploy' });
       checkedKeys.value = [];
       await reload();
-      initDeploymentWatch();
     } catch (e: any) {
       console.error(e);
       createMessage.error({ content: '批量删除失败: ' + (e.message || e), key: 'batch_del_deploy' });
@@ -628,6 +567,7 @@ spec:
   }
 
   onUnmounted(() => {
+    left = true;
     stopDeploymentWatch();
   });
 </script>

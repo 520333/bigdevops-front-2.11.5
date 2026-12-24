@@ -43,20 +43,20 @@
             :actions="[
               {
                 icon: 'ant-design:api-outlined',
-                tooltip: '测试连接',
+                label: '测试',
                 auth: 'POST:/api/code/pingCodeGitServer',
                 onClick: () => handleTestConnection(record),
               },
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑配置',
+                label: '编辑',
                 auth: 'POST:/api/code/updateCodeGitServer',
                 onClick: () => handleEdit(record),
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
-                tooltip: '解绑实例',
+                label: '解绑',
                 auth: 'DELETE:/api/code/deleteCodeGitServer/:id',
                 popConfirm: {
                   title:
@@ -103,7 +103,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 100,
+      width: 170,
       title: '操作',
       dataIndex: 'action',
     },

@@ -9,7 +9,7 @@
       <template #toolbar>
         <a-button type="primary" preIcon="ant-design:plus-outlined" :disabled="!selectedInstanceId"
           v-auth="'POST:/api/cicd/createJenkinsJob'" @click="handleCreateJob">
-          新建服务基线
+          新增服务基线
         </a-button>
         <a-button :disabled="!selectedInstanceId" :loading="syncLoading" preIcon="ant-design:sync-outlined"
           v-auth="['POST:/api/cicd/createJenkinsJob', 'POST:/api/cicd/updateJenkinsJob']" @click="handleManualSync">
@@ -23,13 +23,13 @@
           <div @click="highlightRow(record)">
             <TableAction :actions="[
               {
-                label: '构建部署',
+                label: '构建',
                 tooltip:
                   record.canBuild === false
                     ? '当前环境仅具有只读权限，不可触发构建'
                     : record.status === 'BUILDING'
                       ? '当前任务正在构建中，不可重复发起'
-                      : '构建部署',
+                      : '',
                 disabled: record.status === 'BUILDING' || record.canBuild === false,
                 auth: 'POST:/api/cicd/triggerJenkinsBuild',
                 onClick: () => handleOpenBuildModal(record),
@@ -40,18 +40,20 @@
                 onClick: () => handleOpenLogDrawer(record),
               },
               {
+                icon: 'ant-design:file-text-outlined',
                 label: '实时日志',
                 onClick: () => handleOpenRealtimeLogModal(record),
               },
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑配置',
+                label: '编辑',
                 auth: 'POST:/api/cicd/updateJenkinsJob',
                 onClick: () => handleEditJob(record),
               },
               {
                 icon: 'ant-design:delete-outlined',
                 color: 'error',
+                label: '删除',
                 tooltip:
                   record.enableDelete !== 1 ? '已锁定禁止删除 (请在编辑中开启)' : '删除作业',
                 disabled: record.enableDelete !== 1 || record.status === 'BUILDING',
@@ -182,7 +184,7 @@ const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
     showQuickJumper: true,
   },
   actionColumn: {
-    width: 170,
+    width: 190,
     title: '操作',
     dataIndex: 'action',
     key: 'action',
@@ -404,47 +406,6 @@ async function handleManualSync() {
     padding: 0 !important;
     overflow: hidden !important;
     border-right: none !important;
-  }
-
-  // 2. 跨浏览器 100% 稳定的选中行淡蓝色高亮 (包含常规单元格与固定操作列)
-  :deep(.ant-table-tbody > tr.active-row-highlight > td),
-  :deep(.ant-table-tbody > tr.active-row-highlight td),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected > td),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected td),
-  :deep(.ant-table-tbody > tr.active-row-highlight .ant-table-cell),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected .ant-table-cell) {
-    transition: background-color 0.2s ease;
-    background-color: var(--primary-soft) !important;
-  }
-
-  :deep(.ant-table-tbody > tr.active-row-highlight:hover > td),
-  :deep(.ant-table-tbody > tr.active-row-highlight:hover td),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected:hover > td),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected:hover td),
-  :deep(.ant-table-tbody > tr.active-row-highlight:hover .ant-table-cell),
-  :deep(.ant-table-tbody > tr.ant-table-row-selected:hover .ant-table-cell) {
-    background-color: var(--primary-soft-hover) !important;
-  }
-
-  // 3. 暗色模式兼容适配
-  :global([data-theme='dark']) & {
-    :deep(.ant-table-tbody > tr.active-row-highlight > td),
-    :deep(.ant-table-tbody > tr.active-row-highlight td),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected > td),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected td),
-    :deep(.ant-table-tbody > tr.active-row-highlight .ant-table-cell),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected .ant-table-cell) {
-      background-color: var(--primary-soft) !important;
-    }
-
-    :deep(.ant-table-tbody > tr.active-row-highlight:hover > td),
-    :deep(.ant-table-tbody > tr.active-row-highlight:hover td),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected:hover > td),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected:hover td),
-    :deep(.ant-table-tbody > tr.active-row-highlight:hover .ant-table-cell),
-    :deep(.ant-table-tbody > tr.ant-table-row-selected:hover .ant-table-cell) {
-      background-color: var(--primary-soft-hover) !important;
-    }
   }
 }
 </style>

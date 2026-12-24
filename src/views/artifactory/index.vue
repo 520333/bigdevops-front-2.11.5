@@ -10,7 +10,7 @@
         </Button>
         <Button type="primary" preIcon="ant-design:plus-outlined" @click="handleOpenCreateRepo"
           v-auth="'POST:/api/artifactory/createRepo'">
-          新建项目/仓库
+          新增项目/仓库
         </Button>
         <Button type="primary" preIcon="ant-design:upload-outlined" @click="handleOpenUpload"
           v-auth="'POST:/api/artifactory/upload'">
@@ -157,7 +157,7 @@
     <DiffModal @register="registerDiffModal" @confirm="executeSaveFile" />
     <!-- 高危删除二次输入文件名强校验 Modal -->
     <DeleteConfirmModal @register="registerDeleteModal" @confirm="executeDeleteFile" />
-    <!-- 新建项目/仓库 Modal -->
+    <!-- 新增项目/仓库 Modal -->
     <CreateRepoModal @register="registerCreateRepoModal" @success="handleCreateRepoSuccess" />
   </PageWrapper>
 </template>
@@ -507,12 +507,12 @@ export default defineComponent({
       });
     };
 
-    // 打开新建仓库/项目弹窗
+    // 打开新增仓库/项目弹窗
     const handleOpenCreateRepo = () => {
       openCreateRepoModal(true);
     };
 
-    // 新建仓库成功后刷新并自动选中
+    // 新增仓库成功后刷新并自动选中
     const handleCreateRepoSuccess = async (newRepoKey: string) => {
       await fetchRepos(newRepoKey);
     };

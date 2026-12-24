@@ -53,13 +53,13 @@
                 :actions="[
                   {
                     icon: 'ant-design:edit-outlined',
-                    tooltip: '编辑项目',
+                    label: '编辑',
                     onClick: handleEditProject.bind(null, record),
                   },
                   {
                     icon: 'ant-design:delete-outlined',
                     color: 'error',
-                    tooltip: '删除项目',
+                    label: '删除',
                     popConfirm: {
                       title: '是否确认删除该项目？',
                       confirm: handleDeleteProject.bind(null, record),
@@ -103,13 +103,13 @@
               :actions="[
                 {
                   icon: 'ant-design:edit-outlined',
-                  tooltip: '编辑应用',
+                  label: '编辑',
                   onClick: handleEditApp.bind(null, record),
                 },
                 {
                   icon: 'ant-design:delete-outlined',
                   color: 'error',
-                  tooltip: '删除应用',
+                  label: '删除',
                   popConfirm: {
                     title: '是否确认删除该应用？',
                     confirm: handleDeleteApp.bind(null, record),
@@ -154,18 +154,18 @@
               :actions="[
                 {
                   icon: 'ant-design:rocket-outlined',
-                  tooltip: '部署/同步到 K8s 集群',
+                  label: '部署',
                   onClick: handleDeployInstance.bind(null, record),
                 },
                 {
                   icon: 'ant-design:edit-outlined',
-                  tooltip: '编辑实例',
+                  label: '编辑',
                   onClick: handleEditInstance.bind(null, record),
                 },
                 {
                   icon: 'ant-design:delete-outlined',
                   color: 'error',
-                  tooltip: '删除实例',
+                  label: '删除',
                   popConfirm: {
                     title: '是否确认删除该实例及集群关联资源？',
                     confirm: handleDeleteInstance.bind(null, record),
@@ -316,7 +316,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 160,
+      width: 170,
       title: '操作',
       dataIndex: 'action',
       fixed: 'right',

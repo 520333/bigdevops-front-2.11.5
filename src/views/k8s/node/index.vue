@@ -46,67 +46,22 @@
       <div class="flex-1 overflow-hidden bg-white dark:bg-gray-800 p-4 rounded-md shadow-sm border border-gray-100 dark:border-gray-700">
         <BasicTable @register="registerTable">
           <template #toolbar>
-            <a-button @click="showSidebar = !showSidebar">
-              <template #icon>
-                <MenuUnfoldOutlined v-if="!showSidebar" />
-                <MenuFoldOutlined v-else />
+            <a-button v-if="!showSidebar" @click="showSidebar = true">
+              <template #icon><MenuUnfoldOutlined /></template>
+              集群
+            </a-button>
+            <a-dropdown v-if="hasSelected">
+              <a-button type="primary">批量操作 ({{ checkedKeys.length }})</a-button>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item @click="handleBatchLabel">修改标签</a-menu-item>
+                  <a-menu-item @click="handleBatchTaint">修改污点</a-menu-item>
+                  <a-menu-item @click="handleBatchSchedule(true)">允许调度</a-menu-item>
+                  <a-menu-item @click="handleBatchSchedule(false)">停止调度</a-menu-item>
+                  <a-menu-item danger @click="handleBatchDrain">驱逐 Pod</a-menu-item>
+                </a-menu>
               </template>
-              {{ showSidebar ? '隐藏集群菜单' : '显示集群菜单' }}
-            </a-button>
-
-            <!-- 批量允许调度 -->
-            <a-button
-              type="primary"
-              ghost
-              :disabled="!hasSelected"
-              @click="handleBatchSchedule(true)"
-            >
-              <template #icon><CheckCircleOutlined /></template>
-              批量允许调度
-            </a-button>
-
-            <!-- 批量停止调度 -->
-            <a-button
-              danger
-              ghost
-              :disabled="!hasSelected"
-              @click="handleBatchSchedule(false)"
-            >
-              <template #icon><StopOutlined /></template>
-              批量停止调度
-            </a-button>
-
-            <!-- 批量修改标签 -->
-            <a-button
-              :disabled="!hasSelected"
-              @click="handleBatchLabel"
-            >
-              <template #icon><TagsOutlined /></template>
-              批量修改标签
-            </a-button>
-
-            <!-- 批量修改污点 -->
-            <a-button
-              :disabled="!hasSelected"
-              @click="handleBatchTaint"
-            >
-              <template #icon><WarningOutlined /></template>
-              批量修改污点
-            </a-button>
-
-            <!-- 批量驱逐节点 -->
-            <a-button
-              danger
-              :disabled="!hasSelected"
-              @click="handleBatchDrain"
-            >
-              <template #icon><DisconnectOutlined /></template>
-              批量驱逐节点
-            </a-button>
-
-            <a-button type="primary" @click="handleReload">
-              刷新节点
-            </a-button>
+            </a-dropdown>
           </template>
 
           <template #bodyCell="{ column, record }">
@@ -138,32 +93,23 @@
                   :actions="[
                     {
                       icon: 'ant-design:eye-outlined',
-                      tooltip: '查看节点详情',
+                      label: '详情',
                       onClick: handleDetail.bind(null, record, 'conditions'),
                     },
                     {
                       icon: 'ant-design:tags-outlined',
-                      tooltip: '修改节点标签',
+                      label: '标签',
                       onClick: handleSingleLabel.bind(null, record),
                     },
                     {
                       icon: 'ant-design:warning-outlined',
-                      tooltip: '修改节点污点',
+                      label: '污点',
                       onClick: handleSingleTaint.bind(null, record),
-                    },
-                    {
-                      icon: record.scheduleEnable ? 'ant-design:stop-outlined' : 'ant-design:check-circle-outlined',
-                      color: record.scheduleEnable ? 'warning' : 'success',
-                      tooltip: record.scheduleEnable ? '停止调度 (Cordon)' : '允许调度 (Uncordon)',
-                      popConfirm: {
-                        title: `确定要${record.scheduleEnable ? '停止调度 (Cordon)' : '允许调度 (Uncordon)'}节点 [${record.name}] 吗？`,
-                        confirm: handleSingleSchedule.bind(null, record),
-                      },
                     },
                     {
                       icon: 'ant-design:disconnect-outlined',
                       color: 'error',
-                      tooltip: '驱逐节点 (Drain Pods)',
+                      label: '驱逐',
                       popConfirm: {
                         title: `确定要驱逐节点 [${record.name}] 上的所有应用 Pod 吗？(将设为禁止调度并安全迁移 Pod)`,
                         confirm: handleSingleDrain.bind(null, record),
@@ -188,18 +134,13 @@
 <script lang="ts">
   import { defineComponent, ref, reactive, computed, onMounted, watch } from 'vue';
   import { useRoute } from 'vue-router';
-  import { Menu as AMenu, MenuItem as AMenuItem, Spin as ASpin, Empty as AEmpty, Button as AButton, Tag as ATag, Switch as ASwitch } from 'ant-design-vue';
+  import { Dropdown as ADropdown, Menu as AMenu, MenuItem as AMenuItem, Spin as ASpin, Empty as AEmpty, Button as AButton, Tag as ATag, Switch as ASwitch } from 'ant-design-vue';
   import {
     ClusterOutlined,
     CloudServerOutlined,
     ReloadOutlined,
     MenuFoldOutlined,
     MenuUnfoldOutlined,
-    CheckCircleOutlined,
-    StopOutlined,
-    TagsOutlined,
-    WarningOutlined,
-    DisconnectOutlined,
   } from '@ant-design/icons-vue';
   import { PageWrapper } from '@/components/Page';
   import { BasicTable, useTable, TableAction } from '@/components/Table';
@@ -208,6 +149,7 @@
   import { useMessage } from '@/hooks/web/useMessage';
   import { getK8sNodeList, getClusterForSelect, scheduleEnableSwitchK8sNodesOne, drainK8sNodes } from '@/api/demo/system';
   import { columns, searchFormSchema } from './node.data';
+  import { getLastScope, saveScope } from '../components/useK8sScope';
   import NodeDetailDrawer from './NodeDetailDrawer.vue';
   import NodeLabelModal from './NodeLabelModal.vue';
   import NodeTaintModal from './NodeTaintModal.vue';
@@ -228,11 +170,7 @@
       ReloadOutlined,
       MenuFoldOutlined,
       MenuUnfoldOutlined,
-      CheckCircleOutlined,
-      StopOutlined,
-      TagsOutlined,
-      WarningOutlined,
-      DisconnectOutlined,
+      ADropdown,
       AMenu,
       AMenuItem,
       ASpin,
@@ -280,7 +218,7 @@
         bordered: true,
         showIndexColumn: true,
         actionColumn: {
-          width: 180,
+          width: 170,
           title: '操作',
           dataIndex: 'action',
         },
@@ -317,7 +255,10 @@
             searchInfo.cluster = targetCluster;
             reload();
           } else if (clusterList.value.length > 0 && (!selectedKeys.value.length || !selectedKeys.value[0])) {
-            const firstValue = clusterList.value[0].value;
+            const last = getLastScope().cluster;
+            const firstValue = clusterList.value.some((item) => item.value === last)
+              ? last
+              : clusterList.value[0].value;
             selectedKeys.value = [firstValue];
             searchInfo.cluster = firstValue;
             reload();
@@ -332,6 +273,7 @@
       // 切换集群选择
       function handleClusterSelect({ key }: { key: string }) {
         searchInfo.cluster = key;
+        saveScope(key);
         handleReload();
       }
 
@@ -466,8 +408,17 @@
       }
 
       // Switch 开关开启/关闭调度
-      async function handleToggleSchedule(record: Recordable, checked: boolean | string | number) {
-        const targetEnable = Boolean(checked);
+      function handleToggleSchedule(record: Recordable, checked: boolean | string | number) {
+        const action = checked ? '允许调度' : '停止调度';
+        createConfirm({
+          iconType: 'warning',
+          title: `确定${action}节点 [${record.name}] 吗？`,
+          content: '',
+          onOk: () => toggleSchedule(record, Boolean(checked)),
+        });
+      }
+
+      async function toggleSchedule(record: Recordable, targetEnable: boolean) {
         record.pendingSchedule = true;
         try {
           await scheduleEnableSwitchK8sNodesOne({
@@ -475,27 +426,12 @@
             nodeNames: [record.name],
             targetEnable,
           });
-          createMessage.success(`节点 [${record.name}] 调度状态已切换为: ${targetEnable ? '允许调度' : '停止调度'}`);
+          createMessage.success(`节点 [${record.name}] 已${targetEnable ? '允许' : '停止'}调度`);
           handleReload();
         } catch (e: any) {
           console.error('修改节点调度状态失败:', e);
         } finally {
           record.pendingSchedule = false;
-        }
-      }
-
-      // 单节点调度状态切换
-      async function handleSingleSchedule(record: Recordable) {
-        try {
-          await scheduleEnableSwitchK8sNodesOne({
-            clusterName: searchInfo.cluster,
-            nodeNames: [record.name],
-            targetEnable: !record.scheduleEnable,
-          });
-          createMessage.success(`节点 [${record.name}] 调度状态修改成功`);
-          handleReload();
-        } catch (e: any) {
-          console.error('修改节点调度状态失败:', e);
         }
       }
 
@@ -553,6 +489,7 @@
         clusterList,
         selectedKeys,
         hasSelected,
+        checkedKeys,
         registerTable,
         registerDrawer,
         registerLabelModal,
@@ -567,7 +504,6 @@
         handleSingleDrain,
         handleBatchDrain,
         handleOpenPodModal,
-        handleSingleSchedule,
         handleToggleSchedule,
         handleBatchSchedule,
         handleReload,

@@ -11,7 +11,7 @@
           v-auth="'POST:/api/code/createGitNamespace'"
           @click="handleCreate"
         >
-          新建命名空间
+          新增命名空间
         </a-button>
       </template>
 
@@ -27,7 +27,7 @@
             :actions="[
               {
                 icon: 'ant-design:edit-outlined',
-                tooltip: '编辑组织',
+                label: '编辑',
                 auth: 'POST:/api/code/updateGitNamespace',
                 onClick: () => handleEdit(record),
                 disabled: record.kind === 'user', // 个人命名空间通常不支持作为组织那样去编辑
@@ -77,7 +77,7 @@
     bordered: true,
     showIndexColumn: false,
     actionColumn: {
-      width: 100,
+      width: 80,
       title: '操作',
       dataIndex: 'action',
     },

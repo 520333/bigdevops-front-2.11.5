@@ -10,7 +10,7 @@
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'status'">
           <Tag :color="record.status === 'SUCCESS' ? 'green' : 'red'">
-            {{ record.status === 'SUCCESS' ? '成功 (SUCCESS)' : '失败 (FAILED)' }}
+            {{ record.status === 'SUCCESS' ? '成功' : '失败' }}
           </Tag>
         </template>
         <template v-if="column.key === 'action'">
@@ -18,7 +18,7 @@
             :actions="[
               {
                 icon: 'ant-design:code-outlined',
-                tooltip: '查看当时应用 YAML',
+                label: '查看 YAML',
                 onClick: handlePreviewYaml.bind(null, record),
               },
             ]"
@@ -121,7 +121,7 @@
     showIndexColumn: false,
     pagination: { pageSize: 10 },
     actionColumn: {
-      width: 90,
+      width: 80,
       title: '操作',
       dataIndex: 'action',
       key: 'action',

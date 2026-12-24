@@ -393,13 +393,15 @@
 
       .ant-table-tbody > tr.ant-table-row-selected > td,
       .ant-table-tbody > tr.ant-table-row-selected td {
-        background-color: var(--primary-soft) !important;
-        transition: background-color 0.2s ease;
+        // 底色要不透明，否则固定列会透出下面的内容
+        background: linear-gradient(var(--primary-soft), var(--primary-soft)),
+          var(--component-background-color) !important;
       }
 
       .ant-table-tbody > tr.ant-table-row-selected:hover > td,
       .ant-table-tbody > tr.ant-table-row-selected:hover td {
-        background-color: var(--primary-soft-hover) !important;
+        background: linear-gradient(var(--primary-soft-hover), var(--primary-soft-hover)),
+          var(--component-background-color) !important;
       }
     }
 
