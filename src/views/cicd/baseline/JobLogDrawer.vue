@@ -4,7 +4,7 @@
       <div class="flex items-center justify-between w-full pr-8 select-none">
         <Space align="center" size="small" class="flex-wrap">
           <span v-if="isRunning || loading"
-            class="w-4 h-4 rounded-full border-2 border-dashed border-blue-500 animate-spin inline-block shrink-0"></span>
+            class="w-4 h-4 rounded-full border-2 border-dashed border-sky-500 animate-spin inline-block shrink-0"></span>
           <span v-else-if="buildResult === 'SUCCESS'"
             class="w-3.5 h-3.5 rounded-full bg-green-500/20 border border-green-500 inline-block shrink-0"></span>
           <span v-else-if="buildResult === 'FAILURE'"
@@ -96,7 +96,7 @@
             <template #title>
               <div class="flex items-center justify-between text-xs font-bold gap-3 py-0.5">
                 <div class="flex items-center gap-1.5 text-gray-800 dark:text-gray-100">
-                  <Icon icon="ant-design:branches-outlined" class="text-blue-500" />
+                  <Icon icon="ant-design:branches-outlined" class="text-sky-500" />
                   <span>流水线阶段</span>
                 </div>
                 <div class="font-normal text-gray-500 text-[11px]">
@@ -130,7 +130,7 @@
                     <!-- 左侧构建元信息 -->
                     <div class="w-32 shrink-0 p-2 border-r border-gray-200 dark:border-zinc-800 flex flex-col justify-center items-center gap-1 bg-gray-50/40 dark:bg-zinc-900/40">
                       <div class="flex items-center gap-1.5 font-mono">
-                        <span class="font-bold text-sm text-blue-600 dark:text-blue-400">#{{ buildNumber }}</span>
+                        <span class="font-bold text-sm text-sky-600 dark:text-sky-400">#{{ buildNumber }}</span>
                         <Tag :color="getBuildResultColor(buildResult)" class="text-[10px] px-1 py-0 m-0 border-0 leading-tight">
                           {{ buildResult || 'RUNNING' }}
                         </Tag>
@@ -155,11 +155,11 @@
                       >
                         <!-- 运行中 -->
                         <template v-if="stg.status === 'IN_PROGRESS' || stg.status === 'BUILDING'">
-                          <div class="flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold text-xs">
-                            <span class="w-3 h-3 rounded-full border-2 border-dashed border-blue-500 animate-spin inline-block"></span>
+                          <div class="flex items-center gap-1 text-sky-600 dark:text-sky-400 font-bold text-xs">
+                            <span class="w-3 h-3 rounded-full border-2 border-dashed border-sky-500 animate-spin inline-block"></span>
                             <span>运行中</span>
                           </div>
-                          <span v-if="stg.durationMillis" class="text-xs text-blue-600 dark:text-blue-400 font-mono mt-0.5 font-medium">
+                          <span v-if="stg.durationMillis" class="text-xs text-sky-600 dark:text-sky-400 font-mono mt-0.5 font-medium">
                             {{ formatDuration(stg.durationMillis) }}
                           </span>
                         </template>
@@ -200,7 +200,7 @@
             <Button size="small" type="dashed" class="text-xs">
               <template #icon>
                 <Icon v-if="stageList.some((s) => s.status === 'IN_PROGRESS' || s.status === 'BUILDING')"
-                  icon="ant-design:loading-outlined" class="animate-spin text-blue-500" />
+                  icon="ant-design:loading-outlined" class="animate-spin text-sky-500" />
               </template>
               Stage视图 ({{ stageList.length }})
             </Button>
@@ -211,7 +211,7 @@
             <template #title>
               <div class="flex items-center justify-between text-xs font-bold gap-3 py-0.5">
                 <div class="flex items-center gap-1.5">
-                  <Icon icon="ant-design:profile-outlined" class="text-blue-500" />
+                  <Icon icon="ant-design:profile-outlined" class="text-sky-500" />
                   <span>第 #{{ buildNumber }} 期构建参数</span>
                   <Tag v-if="buildResult === 'SUCCESS'" color="success" class="text-[10px] px-1 py-0 m-0 border-0">
                     SUCCESS</Tag>
@@ -237,7 +237,7 @@
                   <tbody>
                     <tr v-for="(param, idx) in currentBuildParams" :key="param.name"
                       class="border-b border-gray-100 dark:border-gray-800/80 hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors group">
-                      <td class="py-1.5 pr-3 font-mono text-blue-600 dark:text-blue-400 font-medium align-top">
+                      <td class="py-1.5 pr-3 font-mono text-sky-600 dark:text-sky-400 font-medium align-top">
                         {{ param.name }}
                       </td>
                       <td
@@ -246,7 +246,7 @@
                       </td>
                       <td class="py-1.5 pr-1 text-right align-top">
                         <Button v-if="param.value !== undefined && param.value !== ''" type="text" size="small"
-                          class="opacity-0 group-hover:opacity-100 transition-opacity p-0 h-5 text-gray-400 hover:text-blue-600 text-[11px]"
+                          class="opacity-0 group-hover:opacity-100 transition-opacity p-0 h-5 text-gray-400 hover:text-sky-600 text-[11px]"
                           @click="handleCopyParamValue(param.value)">
                           复制
                         </Button>
@@ -330,7 +330,7 @@ function getStageCardClass(status: string) {
     return 'bg-[#e2f0d9] dark:bg-emerald-950/60 border-[#c3e6cb] dark:border-emerald-800/60 text-[#2b542c] dark:text-emerald-200';
   }
   if (status === 'IN_PROGRESS' || status === 'BUILDING') {
-    return 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-200 animate-pulse';
+    return 'bg-blue-50 dark:bg-blue-950/60 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-200 animate-pulse';
   }
   if (status === 'FAILED' || status === 'FAILURE') {
     return 'bg-[#fce8e6] dark:bg-red-950/60 border-[#f5c6cb] dark:border-red-800/60 text-[#c5221f] dark:text-red-200';

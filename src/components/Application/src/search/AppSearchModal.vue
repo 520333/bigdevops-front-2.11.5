@@ -40,7 +40,7 @@
               ]"
             >
               <div :class="`${prefixCls}-list__item-icon`">
-                <Icon :icon="item.icon || 'mdi:form-select'" :size="20" />
+                <Icon icon="lucide:file-text" :size="20" />
               </div>
               <div :class="`${prefixCls}-list__item-text`">
                 <!-- 搜索结果包含的字符着色 -->
@@ -265,7 +265,7 @@
           // 搜索结果包含的字符着色
           & > span {
             &.highlight {
-              color: lighten(@primary-color, 20%);
+              color: var(--primary-hover);
             }
           }
         }

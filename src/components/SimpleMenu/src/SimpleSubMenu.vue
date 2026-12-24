@@ -77,8 +77,11 @@
   const { prefixCls } = useDesign('simple-menu');
 
   const getShowMenu = computed(() => !props.item?.meta?.hideMenu);
-  const getIcon = computed(() => (props.item?.img ? undefined : props.item?.icon));
-  const getImg = computed(() => props.item?.img);
+  // 只有一级菜单显示图标，下级菜单靠缩进区分
+  const getIcon = computed(() =>
+    !props.parent || props.item?.img ? undefined : props.item?.icon,
+  );
+  const getImg = computed(() => (props.parent ? props.item?.img : undefined));
   const getI18nName = computed(() => t(props.item?.meta?.title || props.item?.name));
   const getShowSubTitle = computed(() => !props.collapse || !props.parent);
   const getIsCollapseParent = computed(() => !!props.collapse && !!props.parent);

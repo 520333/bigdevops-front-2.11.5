@@ -39,6 +39,7 @@ import {
 //   APP_PRESET_COLOR_LIST,
 // } from '@/settings/designSetting';
 import { SIDE_BAR_BG_COLOR_LIST } from '@/settings/designSetting';
+import { useSkin } from '@/hooks/setting/useSkin';
 
 const { t } = useI18n();
 
@@ -93,6 +94,13 @@ export default defineComponent({
     const { getShowMultipleTab, getShowQuick, getShowRedo, getShowFold, getAutoCollapse } =
       useMultipleTabSetting();
 
+    const { skinConfig } = useSkin();
+    // 第一个是当前主题的默认颜色
+    const getSiderColorList = computed(() => [
+      skinConfig.value.siderBg,
+      ...SIDE_BAR_BG_COLOR_LIST.slice(1),
+    ]);
+
     const getShowMenuRef = computed(() => {
       return unref(getShowMenu) && !unref(getIsHorizontal);
     });
@@ -128,7 +136,7 @@ export default defineComponent({
     function renderSideBarTheme() {
       return (
         <ThemeColorPicker
-          colorList={SIDE_BAR_BG_COLOR_LIST}
+          colorList={unref(getSiderColorList)}
           def={unref(getMenuBgColor)}
           event={HandlerEnum.MENU_THEME}
         />

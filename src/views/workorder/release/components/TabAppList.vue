@@ -2,7 +2,7 @@
   <div class="space-y-3 py-1">
     <!-- 1. 顶部说明与控制栏 (完全参照原型) -->
     <div class="flex items-center justify-between pb-2">
-      <div class="text-xs text-[#ff4d4f] font-normal tracking-wide flex items-center gap-1">
+      <div class="text-xs text-[var(--error-color)] font-normal tracking-wide flex items-center gap-1">
         <span>说明：应用的顺序即发布时的顺序，请注意调整顺序</span>
       </div>
 
@@ -12,16 +12,16 @@
           <Switch v-model:checked="autoRefresh" size="small" />
         </div>
 
-        <Button type="primary" size="small" class="!bg-[#1890ff] !border-[#1890ff] text-xs h-7" @click="openSelectModal">
+        <Button type="primary" size="small" class="text-xs h-7" @click="openSelectModal">
           添加迭代应用
         </Button>
       </div>
     </div>
 
     <!-- 2. 主应用清单表格 (支持拖拽排序 + 展开多实例流水线) -->
-    <div class="border border-gray-200 dark:border-zinc-800 rounded overflow-hidden bg-white dark:bg-[#1e1e1e]">
+    <div class="border border-gray-200 dark:border-zinc-800 rounded overflow-hidden bg-white">
       <!-- 表头 -->
-      <div class="grid grid-cols-12 gap-2 px-3 py-2.5 bg-[#fafafa] dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 text-xs font-semibold text-gray-600 dark:text-gray-300">
+      <div class="grid grid-cols-12 gap-2 px-3 py-2.5 bg-[var(--fill-color)] dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 text-xs font-semibold text-gray-600 dark:text-gray-300">
         <div class="col-span-1 flex items-center justify-center gap-2">
           <span class="w-4"></span>
           <span class="w-4"></span>
@@ -49,7 +49,7 @@
           <div class="border-b border-gray-100 dark:border-zinc-800 last:border-b-0">
             <!-- 主行 -->
             <div
-              class="grid grid-cols-12 gap-2 px-3 py-3 items-center text-xs hover:bg-[#fcfdfe] dark:hover:bg-zinc-800/40 transition-colors"
+              class="grid grid-cols-12 gap-2 px-3 py-3 items-center text-xs hover:bg-[var(--fill-color)] dark:hover:bg-zinc-800/40 transition-colors"
               :class="{ 'bg-blue-50/20': element.expanded }"
             >
               <!-- 拖拽把手、展开图标与序号 -->
@@ -150,11 +150,11 @@
             <!-- 3. 展开后的多实例详细流水线表格 (直接对标原型中子表格) -->
             <div
               v-if="element.expanded"
-              class="bg-[#fafbfc] dark:bg-[#181818] px-6 py-4 border-t border-dashed border-gray-200 dark:border-zinc-800"
+              class="bg-[var(--fill-color)] px-6 py-4 border-t border-dashed border-gray-200 dark:border-zinc-800"
             >
               <div class="border border-gray-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-900 overflow-hidden">
                 <!-- 子表表头 -->
-                <div class="grid grid-cols-12 gap-2 px-4 py-2 bg-[#f5f7fa] dark:bg-zinc-800 text-xs font-semibold text-gray-500 border-b border-gray-200 dark:border-zinc-800">
+                <div class="grid grid-cols-12 gap-2 px-4 py-2 bg-[var(--fill-color)] dark:bg-zinc-800 text-xs font-semibold text-gray-500 border-b border-gray-200 dark:border-zinc-800">
                   <div class="col-span-1 flex items-center gap-2">
                     <input type="checkbox" class="rounded border-gray-300 text-blue-600" />
                     <span>部署类型</span>
@@ -211,7 +211,7 @@
                       <div class="flex flex-col items-center">
                         <div
                           class="w-2.5 h-2.5 rounded-full"
-                          :class="inst.currentStepIndex >= 1 ? 'bg-[#52c41a]' : 'border-2 border-gray-300 bg-white'"
+                          :class="inst.currentStepIndex >= 1 ? 'bg-[var(--success-color)]' : 'border-2 border-gray-300 bg-white'"
                         ></div>
                         <span
                           class="text-[11px] mt-1"
@@ -223,14 +223,14 @@
 
                       <div
                         class="flex-1 h-[2px] mx-1.5 -mt-3.5"
-                        :class="inst.currentStepIndex >= 2 ? 'bg-[#52c41a]' : 'bg-gray-200 dark:bg-zinc-700'"
+                        :class="inst.currentStepIndex >= 2 ? 'bg-[var(--success-color)]' : 'bg-gray-200 dark:bg-zinc-700'"
                       ></div>
 
                       <!-- 节点 2: 部署中 -->
                       <div class="flex flex-col items-center">
                         <div
                           class="w-2.5 h-2.5 rounded-full"
-                          :class="inst.currentStepIndex >= 2 ? 'bg-[#52c41a]' : inst.status === 'DEPLOYING' ? 'bg-[#1890ff] animate-ping' : 'border-2 border-gray-300 bg-white'"
+                          :class="inst.currentStepIndex >= 2 ? 'bg-[var(--success-color)]' : inst.status === 'DEPLOYING' ? 'bg-[var(--info-color)] animate-ping' : 'border-2 border-gray-300 bg-white'"
                         ></div>
                         <span
                           class="text-[11px] mt-1"
@@ -242,14 +242,14 @@
 
                       <div
                         class="flex-1 h-[2px] mx-1.5 -mt-3.5"
-                        :class="inst.currentStepIndex >= 3 ? 'bg-[#52c41a]' : 'bg-gray-200 dark:bg-zinc-700'"
+                        :class="inst.currentStepIndex >= 3 ? 'bg-[var(--success-color)]' : 'bg-gray-200 dark:bg-zinc-700'"
                       ></div>
 
                       <!-- 节点 3: 上线 -->
                       <div class="flex flex-col items-center">
                         <div
                           class="w-2.5 h-2.5 rounded-full"
-                          :class="inst.currentStepIndex >= 3 ? 'bg-[#52c41a]' : 'border-2 border-gray-300 bg-white'"
+                          :class="inst.currentStepIndex >= 3 ? 'bg-[var(--success-color)]' : 'border-2 border-gray-300 bg-white'"
                         ></div>
                         <span
                           class="text-[11px] mt-1"
@@ -261,14 +261,14 @@
 
                       <div
                         class="flex-1 h-[2px] mx-1.5 -mt-3.5"
-                        :class="inst.currentStepIndex >= 4 ? 'bg-[#52c41a]' : 'bg-gray-200 dark:bg-zinc-700'"
+                        :class="inst.currentStepIndex >= 4 ? 'bg-[var(--success-color)]' : 'bg-gray-200 dark:bg-zinc-700'"
                       ></div>
 
                       <!-- 节点 4: 健康检查 -->
                       <div class="flex flex-col items-center">
                         <div
                           class="w-2.5 h-2.5 rounded-full"
-                          :class="inst.currentStepIndex >= 4 ? 'bg-[#52c41a]' : 'border-2 border-gray-300 bg-white'"
+                          :class="inst.currentStepIndex >= 4 ? 'bg-[var(--success-color)]' : 'border-2 border-gray-300 bg-white'"
                         ></div>
                         <span
                           class="text-[11px] mt-1"
@@ -309,7 +309,7 @@
     <div class="flex justify-end pt-2">
       <Button
         type="primary"
-        class="!bg-[#1890ff] !border-[#1890ff] px-6 text-sm h-8"
+        class="px-6 text-sm h-8"
         @click="handleSaveOrder"
       >
         保存应用顺序
@@ -599,7 +599,7 @@
 <style scoped>
   .ghost-row {
     opacity: 0.7;
-    background-color: #e6f7ff !important;
-    border: 1px dashed #1890ff !important;
+    background-color: var(--primary-soft) !important;
+    border: 1px dashed var(--primary-color) !important;
   }
 </style>

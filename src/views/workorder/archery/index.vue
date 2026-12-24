@@ -2,7 +2,7 @@
   <div class="p-4">
     <!-- 顶部导航与全局操作栏 (独立卡片) -->
     <div
-      class="bg-white dark:bg-[#151515] px-4 py-3 mb-4 rounded-md shadow-sm border border-gray-100 dark:border-zinc-800 flex justify-between items-center"
+      class="bg-white px-4 py-3 mb-4 rounded-md shadow-sm border border-gray-100 dark:border-zinc-800 flex justify-between items-center"
     >
       <div class="flex items-center space-x-3">
         <div

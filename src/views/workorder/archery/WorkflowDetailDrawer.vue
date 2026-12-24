@@ -5,7 +5,7 @@
     <template #titleToolbar>
       <Space>
         <Button v-if="canShowPassAction(detail?.workflow)" type="primary"
-          style="background-color: #52c41a; border-color: #52c41a;" :loading="operating" @click="handleAudit('pass')">
+          style="background-color: var(--success-color); border-color: var(--success-color);" :loading="operating" @click="handleAudit('pass')">
           审批通过
         </Button>
         <Button v-if="detail?.workflow?.status === 'workflow_review_pass'" type="primary" :loading="operating"
@@ -30,7 +30,7 @@
       <div v-show="activeDrawerTab === 'detail'" class="space-y-3">
         <!-- 1. Vben 规范 Description 描述列表组件 -->
         <Description size="small" :column="3" :data="detail" :schema="workflowDescSchema"
-          class="border border-gray-100 dark:border-zinc-800 rounded-md overflow-hidden bg-white dark:bg-[#151515]" />
+          class="border border-gray-100 dark:border-zinc-800 rounded-md overflow-hidden bg-white" />
 
         <!-- 2. SQL 脚本 (默认折叠，不霸占首屏空间) -->
         <Collapse ghost class="bg-gray-50 dark:bg-zinc-900/40 rounded border border-gray-100 dark:border-zinc-800">
@@ -48,7 +48,7 @@
         </Collapse>
 
         <!-- 3. 原生单表格：SQL 执行与审核明细 (彻底消除重复) -->
-        <div class="border border-gray-100 dark:border-zinc-800 rounded-md p-3 bg-white dark:bg-[#151515]">
+        <div class="border border-gray-100 dark:border-zinc-800 rounded-md p-3 bg-white">
           <div class="flex justify-between items-center mb-2">
             <div class="font-medium text-xs text-gray-700 dark:text-gray-300">
               <span v-if="hasExecuted" class="text-green-600 dark:text-green-400 font-semibold">● SQL 实际执行结果明细</span>

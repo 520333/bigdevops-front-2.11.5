@@ -83,7 +83,8 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { useDrawer } from '@/components/Drawer';
 import { useModal } from '@/components/Modal';
@@ -189,6 +190,27 @@ const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
   scroll: { x: 'max-content' },
 });
 
+// 从工作台跳转过来时，地址里带有实例和服务名
+const route = useRoute();
+const pagePath = route.path;
+
+function getQueryInstanceId(): number | undefined {
+  const id = Number(route.query.instanceId);
+  return instanceOptions.value.some((item) => item.value === id) ? id : undefined;
+}
+
+// 页面有缓存，再次从工作台跳转时更新筛选条件
+watch(
+  () => [route.query.instanceId, route.query.name],
+  async () => {
+    const id = getQueryInstanceId();
+    if (route.path !== pagePath || !id) return;
+    selectedInstanceId.value = id;
+    await getForm().setFieldsValue({ instanceId: id, name: route.query.name });
+    reload({ page: 1 });
+  },
+);
+
 onMounted(async () => {
   try {
     const res: any = await getJenkinsInstanceList();
@@ -199,7 +221,7 @@ onMounted(async () => {
     }));
 
     if (instanceOptions.value.length > 0) {
-      const defaultId = instanceOptions.value[0].value;
+      const defaultId = getQueryInstanceId() || instanceOptions.value[0].value;
       selectedInstanceId.value = defaultId;
       const form = getForm();
       if (form) {
@@ -213,7 +235,7 @@ onMounted(async () => {
             },
           },
         });
-        form.setFieldsValue({ instanceId: defaultId });
+        form.setFieldsValue({ instanceId: defaultId, name: route.query.name });
       }
       reload();
     }
@@ -392,7 +414,7 @@ async function handleManualSync() {
   :deep(.ant-table-tbody > tr.active-row-highlight .ant-table-cell),
   :deep(.ant-table-tbody > tr.ant-table-row-selected .ant-table-cell) {
     transition: background-color 0.2s ease;
-    background-color: #e6f7ff !important;
+    background-color: var(--primary-soft) !important;
   }
 
   :deep(.ant-table-tbody > tr.active-row-highlight:hover > td),
@@ -401,7 +423,7 @@ async function handleManualSync() {
   :deep(.ant-table-tbody > tr.ant-table-row-selected:hover td),
   :deep(.ant-table-tbody > tr.active-row-highlight:hover .ant-table-cell),
   :deep(.ant-table-tbody > tr.ant-table-row-selected:hover .ant-table-cell) {
-    background-color: #bae7ff !important;
+    background-color: var(--primary-soft-hover) !important;
   }
 
   // 3. 暗色模式兼容适配
@@ -412,7 +434,7 @@ async function handleManualSync() {
     :deep(.ant-table-tbody > tr.ant-table-row-selected td),
     :deep(.ant-table-tbody > tr.active-row-highlight .ant-table-cell),
     :deep(.ant-table-tbody > tr.ant-table-row-selected .ant-table-cell) {
-      background-color: #111d2c !important;
+      background-color: var(--primary-soft) !important;
     }
 
     :deep(.ant-table-tbody > tr.active-row-highlight:hover > td),
@@ -421,7 +443,7 @@ async function handleManualSync() {
     :deep(.ant-table-tbody > tr.ant-table-row-selected:hover td),
     :deep(.ant-table-tbody > tr.active-row-highlight:hover .ant-table-cell),
     :deep(.ant-table-tbody > tr.ant-table-row-selected:hover .ant-table-cell) {
-      background-color: #172d47 !important;
+      background-color: var(--primary-soft-hover) !important;
     }
   }
 }

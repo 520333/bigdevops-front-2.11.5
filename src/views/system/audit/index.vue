@@ -1,7 +1,7 @@
 <template>
   <PageWrapper dense contentFullHeight contentClass="flex flex-col">
     <!-- 顶部 Tabs 切换导航 -->
-    <div class="bg-white dark:bg-[#151515] px-4 pt-2 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+    <div class="bg-white px-4 pt-2 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
       <Tabs v-model:activeKey="activeTab" :tabBarStyle="{ margin: 0 }">
         <TabPane key="auditLog" tab="操作日志" />
         <TabPane key="loginLog" tab="登录日志" />
@@ -12,7 +12,7 @@
               <Badge
                 :count="onlineCount"
                 :overflow-count="999"
-                :number-style="{ backgroundColor: '#52c41a', marginLeft: '6px' }"
+                :number-style="{ backgroundColor: 'var(--success-color)', marginLeft: '6px' }"
               />
             </span>
           </template>

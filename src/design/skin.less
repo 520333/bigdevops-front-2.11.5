@@ -1,0 +1,144 @@
+// 主题风格的颜色变量。data-skin 由 src/logics/theme/skin.ts 设置，antd 的颜色在 src/settings/skinSetting.ts
+// gray-*、accent-* 供 uno.config.ts 使用，格式为 "r g b"，这样才能支持透明度
+
+// Claude 风格（默认）
+html {
+  --primary-color: #b85734;
+  --primary-hover: #c8623d;
+  --primary-active: #a44e2e;
+  --button-primary: #b85734;
+  --primary-soft: rgb(184 87 52 / 10%);
+  --primary-soft-hover: rgb(184 87 52 / 18%);
+  --success-color: #4e9a6b;
+  --success-hover: #68b385;
+  --success-active: #3d7853;
+  --warning-color: #d99a1c;
+  --warning-hover: #e7b041;
+  --warning-active: #ac7a16;
+  --error-color: #d03050;
+  --error-hover: #d95a73;
+  --error-active: #a72640;
+  --info-color: #4a7fb5;
+  --text-color: #1f1e1b;
+  --text-color-soft: #6f6d66;
+  --border-color: #e8e6dc;
+  --component-background-color: #fff;
+  --app-content-background-color: #faf9f5;
+  --fill-color: #f6f4ed;
+  --shell-background-color: #faf9f5;
+  --shell-hover-color: #ece9df;
+  --tab-active-bg: var(--shell-hover-color);
+  --tab-active-color: var(--text-color);
+  --menu-dark-active-bg: rgb(255 255 255 / 10%);
+  --link-active: #97452a;
+  --login-panel-color: #f0ede3;
+  --font-heading: georgia, 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'PingFang SC',
+    'Microsoft YaHei', serif;
+  --gray-50: 250 249 245;
+  --gray-100: 243 241 233;
+  --gray-200: 232 230 220;
+  --gray-300: 217 214 202;
+  --gray-400: 168 166 157;
+  --gray-500: 120 118 110;
+  --gray-600: 92 90 83;
+  --gray-700: 69 67 62;
+  --gray-800: 48 48 46;
+  --gray-900: 31 30 29;
+  --gray-950: 20 20 19;
+  --accent-50: 251 243 239;
+  --accent-100: 246 228 219;
+  --accent-200: 237 202 185;
+  --accent-300: 226 168 143;
+  --accent-400: 217 138 105;
+  --accent-500: 196 105 74;
+  --accent-600: 184 87 52;
+  --accent-700: 151 69 42;
+  --accent-800: 120 56 37;
+  --accent-900: 94 46 32;
+  --accent-950: 53 23 15;
+}
+
+html[data-theme='dark'] {
+  --primary-color: #d97757;
+  --primary-hover: #c8623d;
+  --primary-active: #a44e2e;
+  --button-primary: #b85734;
+  --primary-soft: rgb(217 119 87 / 10%);
+  --primary-soft-hover: rgb(217 119 87 / 18%);
+  --text-color: #e8e6df;
+  --text-color-soft: #a8a69d;
+  --border-color: #3a3935;
+  --component-background-color: #262624;
+  --app-content-background-color: #1f1e1d;
+  --fill-color: #30302e;
+  --shell-background-color: #1f1e1d;
+  --shell-hover-color: #34332f;
+  --login-panel-color: #262624;
+}
+
+// 经典蓝
+html[data-skin='classic'] {
+  --primary-color: #0960bd;
+  --primary-hover: #0a6cd5;
+  --primary-active: #0854a5;
+  --button-primary: #0960bd;
+  --primary-soft: rgb(9 96 189 / 10%);
+  --primary-soft-hover: rgb(9 96 189 / 18%);
+  --success-color: #55d187;
+  --success-hover: #7ddca3;
+  --success-active: #34bf6c;
+  --warning-color: #efbd47;
+  --warning-hover: #f3ce76;
+  --warning-active: #ebac18;
+  --error-color: #ed6f6f;
+  --error-hover: #f39c9c;
+  --error-active: #e74242;
+  --info-color: #1890ff;
+  --text-color: rgb(0 0 0 / 85%);
+  --text-color-soft: #8b949e;
+  --border-color: #eee;
+  --component-background-color: #fff;
+  --app-content-background-color: #fafafa;
+  --fill-color: #fafafa;
+  --shell-background-color: #fff;
+  --shell-hover-color: #f6f6f6;
+  --tab-active-bg: var(--primary-color);
+  --tab-active-color: #fff;
+  --menu-dark-active-bg: var(--primary-color);
+  --link-active: #07478c;
+  --login-panel-color: transparent;
+  --font-heading: inherit;
+  --gray-50: 249 250 251;
+  --gray-100: 243 244 246;
+  --gray-200: 229 231 235;
+  --gray-300: 209 213 219;
+  --gray-400: 156 163 175;
+  --gray-500: 107 114 128;
+  --gray-600: 75 85 99;
+  --gray-700: 55 65 81;
+  --gray-800: 31 41 55;
+  --gray-900: 17 24 39;
+  --gray-950: 3 7 18;
+  --accent-50: 239 246 255;
+  --accent-100: 219 234 254;
+  --accent-200: 191 219 254;
+  --accent-300: 147 197 253;
+  --accent-400: 96 165 250;
+  --accent-500: 59 130 246;
+  --accent-600: 37 99 235;
+  --accent-700: 29 78 216;
+  --accent-800: 30 64 175;
+  --accent-900: 30 58 138;
+  --accent-950: 23 37 84;
+}
+
+html[data-skin='classic'][data-theme='dark'] {
+  --text-color: #c9d1d9;
+  --text-color-soft: #8b949e;
+  --border-color: #303030;
+  --component-background-color: #151515;
+  --app-content-background-color: #1e1e1e;
+  --fill-color: #1e1e1e;
+  --shell-background-color: #151515;
+  --shell-hover-color: #252525;
+}

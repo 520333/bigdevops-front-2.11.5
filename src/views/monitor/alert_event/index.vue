@@ -65,7 +65,8 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, unref } from 'vue';
+import { defineComponent, computed, unref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { Tag, Button } from 'ant-design-vue';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { useDrawer } from '@/components/Drawer';
@@ -88,13 +89,18 @@ export default defineComponent({
     const [registerDrawer, { openDrawer }] = useDrawer();
     const roleColorMap = ['blue', 'orange', 'red', 'cyan', 'green'];
     const { createMessage, createConfirm } = useMessage();
-    const [registerTable, { reload, getSelectRowKeys, clearSelectedRowKeys, getSelectRows }] = useTable({
+    const route = useRoute();
+    const pagePath = route.path;
+    const [registerTable, { reload, getForm, getSelectRowKeys, clearSelectedRowKeys, getSelectRows }] = useTable({
       title: '告警事件列表',
       api: getMonitorAlertManagerEventList,
       columns,
       formConfig: {
         labelWidth: 100,
-        schemas: searchFormSchema,
+        // 从工作台跳转过来时带有状态筛选
+        schemas: searchFormSchema.map((item) =>
+          item.field === 'status' ? { ...item, defaultValue: route.query.status } : item,
+        ),
       },
       useSearchForm: true,
       showTableSetting: true,
@@ -107,6 +113,16 @@ export default defineComponent({
       },
       rowKey: 'id',
     });
+
+    // 页面有缓存，再次从工作台跳转时更新筛选条件
+    watch(
+      () => route.query.status,
+      async (status) => {
+        if (route.path !== pagePath || !status) return;
+        await getForm().setFieldsValue({ status });
+        reload({ page: 1 });
+      },
+    );
 
     const hasSelected = computed(() => unref(getSelectRows()).length > 0);
 

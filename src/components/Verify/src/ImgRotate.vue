@@ -201,11 +201,11 @@
       text-align: center;
 
       &.success {
-        background-color: fade(@success-color, 60%);
+        background-color: var(--success-hover);
       }
 
       &.error {
-        background-color: fade(@error-color, 60%);
+        background-color: var(--error-hover);
       }
 
       &.normal {

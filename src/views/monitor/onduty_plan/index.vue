@@ -21,7 +21,7 @@
         </div>
 
       </div>
-      <div class="bg-white dark:bg-[#151515] p-4 mb-4 rounded shadow-sm border border-gray-100 dark:border-zinc-800">
+      <div class="bg-white p-4 mb-4 rounded shadow-sm border border-gray-100 dark:border-zinc-800">
 
 
         <div class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 border-b dark:border-zinc-800 pb-2">本月个人值班统计</div>
@@ -302,17 +302,17 @@ export default defineComponent({
   border-radius: 4px;
 }
 html[data-theme='dark'] .calendar-card {
-  background: #151515;
+  background: var(--component-background-color);
 }
 
 .member-list-bar {
-  background-color: #fafafa;
-  border: 1px solid #f0f0f0;
+  background-color: var(--fill-color);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
 }
 html[data-theme='dark'] .member-list-bar {
-  background-color: #1f1f1f;
-  border-color: #303030;
+  background-color: var(--fill-color);
+  border-color: var(--border-color);
 }
 
 .active-member {

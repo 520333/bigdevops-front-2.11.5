@@ -332,7 +332,7 @@
   [data-theme='dark'] {
     .ant-table-tbody > tr:hover.ant-table-row-selected > td,
     .ant-table-tbody > tr.ant-table-row-selected td {
-      background-color: #262626;
+      background-color: var(--component-background-color);
     }
   }
 
@@ -393,13 +393,13 @@
 
       .ant-table-tbody > tr.ant-table-row-selected > td,
       .ant-table-tbody > tr.ant-table-row-selected td {
-        background-color: fade(@primary-color, 18%) !important;
+        background-color: var(--primary-soft) !important;
         transition: background-color 0.2s ease;
       }
 
       .ant-table-tbody > tr.ant-table-row-selected:hover > td,
       .ant-table-tbody > tr.ant-table-row-selected:hover td {
-        background-color: fade(@primary-color, 26%) !important;
+        background-color: var(--primary-soft-hover) !important;
       }
     }
 

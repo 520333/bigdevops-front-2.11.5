@@ -1,6 +1,7 @@
 import { colorIsDark, lighten, darken } from '@/utils/color';
 import { useAppStore } from '@/store/modules/app';
 import { ThemeEnum } from '@/enums/appEnum';
+import { SKINS } from '@/settings/skinSetting';
 import { setCssVar } from './util';
 
 const HEADER_BG_COLOR_VAR = '--header-bg-color';
@@ -20,7 +21,7 @@ export function updateHeaderBgColor(color?: string) {
   const darkMode = appStore.getDarkMode === ThemeEnum.DARK;
   if (!color) {
     if (darkMode) {
-      color = '#151515';
+      color = SKINS[appStore.getSkin].darkHeaderBg;
     } else {
       color = appStore.getHeaderSetting.bgColor;
     }
@@ -55,7 +56,7 @@ export function updateSidebarBgColor(color?: string) {
   const darkMode = appStore.getDarkMode === ThemeEnum.DARK;
   if (!color) {
     if (darkMode) {
-      color = '#212121';
+      color = SKINS[appStore.getSkin].darkSiderBg;
     } else {
       color = appStore.getMenuSetting.bgColor;
     }
@@ -64,9 +65,8 @@ export function updateSidebarBgColor(color?: string) {
   setCssVar(SIDER_DARK_DARKEN_BG_COLOR, darken(color!, 6));
   setCssVar(SIDER_LIGHTEN_BG_COLOR, lighten(color!, 5));
 
-  // only #ffffff is light
-  // Only when the background color is #fff, the theme of the menu will be changed to light
-  const isLight = ['#fff', '#ffffff'].includes(color!.toLowerCase());
+  // 背景是浅色时，菜单使用浅色主题
+  const isLight = !colorIsDark(color!);
 
   appStore.setProjectConfig({
     menuSetting: {

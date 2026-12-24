@@ -1,7 +1,7 @@
 <template>
   <div class="p-4 bg-gray-50 dark:bg-zinc-950 h-full flex flex-col overflow-hidden">
     <div
-      class="flex justify-between items-center pb-3 border-b dark:border-zinc-800 mb-4 bg-white dark:bg-[#151515] p-4 rounded shadow-sm border border-gray-100 dark:border-zinc-800"
+      class="flex justify-between items-center pb-3 border-b dark:border-zinc-800 mb-4 bg-white p-4 rounded shadow-sm border border-gray-100 dark:border-zinc-800"
     >
       <span class="text-lg font-bold text-gray-800 dark:text-gray-200">工单服务门户：请选择要办理的业务</span>
       <a-space>

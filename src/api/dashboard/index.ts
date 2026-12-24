@@ -1,69 +1,62 @@
 import { defHttp } from '@/utils/http/axios';
 
 enum Api {
-  GetOverviewData = '/api/dashboard/getOverviewData',
+  Overview = '/api/dashboard/getOverviewData',
 }
 
-export interface DashboardCardItem {
-  title: string;
-  icon: string;
-  value: number | string;
-  color: string;
-  footerText: string;
-  footerValue: string;
-  suffix?: string;
-  route?: string;
-  footerRoute?: string;
-}
-
-export interface DashboardTrendChart {
-  dates: string[];
-  buildCounts: number[];
-  successCounts: number[];
-}
-
-export interface DashboardPieItem {
-  name: string;
-  value: number;
-}
-
-export interface DashboardTaskItem {
+export interface DashboardTask {
   id: number;
   title: string;
-  desc: string;
   status: string;
-  createTime: string;
   creator: string;
-  route: string;
+  currentNode: string;
+  createTime: string;
 }
 
-export interface DashboardActivityItem {
-  title: string;
-  time: string;
-  icon: string;
-  color: string;
-  status: string;
-  jobName: string;
+export interface DashboardOrders {
+  total: number;
+  items: DashboardTask[];
 }
 
-export interface DashboardQuickAction {
-  title: string;
-  icon: string;
-  color: string;
-  route: string;
-  desc: string;
+export interface DashboardTrendDay {
+  date: string;
+  success: number;
+  failure: number;
+  other: number;
 }
 
-export interface DashboardOverviewResp {
+export interface DashboardBuild {
+  jobId: number;
+  instanceId: number;
+  name: string;
+  projectName: string;
+  deployEnv: string;
+  buildNumber: number;
+  result: string;
+  startTime: string | null;
+  duration: number;
+}
+
+export interface DashboardOverview {
   isAdmin: boolean;
-  cards: DashboardCardItem[];
-  trendChart: DashboardTrendChart;
-  envDistribution: DashboardPieItem[];
-  myPendingTasks: DashboardTaskItem[];
-  myAppliedOrders: DashboardTaskItem[];
-  recentActivities: DashboardActivityItem[];
-  quickActions: DashboardQuickAction[];
+  admin?: { ecsTotal: number; k8sTotal: number; alertActive: number; alertUnclaimed: number };
+  approval: DashboardOrders;
+  action: DashboardOrders;
+  mine: DashboardOrders;
+  mineActive: number;
+  serviceStatus: Record<string, number>;
+  trend: DashboardTrendDay[];
+  recentBuilds: DashboardBuild[];
+  buildSyncedAt: number;
 }
 
-export const getDashboardOverviewData = () =>
-  defHttp.get<DashboardOverviewResp>({ url: Api.GetOverviewData });
+export const getDashboardOverview = (days: number) =>
+  defHttp.get<DashboardOverview>({ url: Api.Overview, params: { days } });
+
+/** 某天的构建记录 */
+export const getDashboardBuilds = (date: string) =>
+  defHttp.get<DashboardBuild[]>({ url: Api.Overview, params: { view: 'builds', date } });
+
+/** 当前处于某个状态的服务 */
+export const getDashboardServices = (result: string) =>
+  defHttp.get<DashboardBuild[]>({ url: Api.Overview, params: { view: 'services', result } });

@@ -1,5 +1,5 @@
 <template>
-  <div class="p-4 bg-[#f0f2f5] dark:bg-[#121212] min-h-screen">
+  <div class="p-4 bg-[var(--app-content-background-color)] min-h-screen">
     <!-- 面包屑导航 -->
     <div class="mb-3 text-xs text-gray-400 flex items-center gap-1.5">
       <span>持续交付</span>
@@ -10,7 +10,7 @@
     </div>
 
     <!-- 主卡片容器 -->
-    <div class="bg-white dark:bg-[#1e1e1e] rounded shadow-sm border border-gray-100 dark:border-zinc-800 p-6">
+    <div class="bg-white rounded shadow-sm border border-gray-100 dark:border-zinc-800 p-6">
       <!-- 1. 顶部标题与操作按钮 -->
       <div class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-zinc-800">
         <div class="text-xl font-bold text-gray-900 dark:text-gray-100 tracking-wide">
@@ -263,7 +263,7 @@
     font-size: 13.5px;
   }
   :deep(.custom-release-tabs .ant-tabs-ink-bar) {
-    background-color: #1890ff;
+    background-color: var(--primary-color);
     height: 3px;
   }
 </style>

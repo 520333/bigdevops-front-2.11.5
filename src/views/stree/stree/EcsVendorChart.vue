@@ -3,9 +3,9 @@
     
     <!-- 顶部数据卡片 (直接使用计算属性) -->
     <div class="flex gap-4 mb-4">
-      <div class="flex-1 bg-blue-50/50 dark:bg-blue-950/20 p-4 rounded-md border border-blue-100 dark:border-blue-900/30">
+      <div class="flex-1 bg-sky-50/50 dark:bg-sky-950/20 p-4 rounded-md border border-sky-100 dark:border-sky-900/30">
         <div class="text-gray-500 dark:text-gray-400 text-sm mb-1">总 CPU (核)</div>
-        <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ totalCpu }}</div>
+        <div class="text-2xl font-bold text-sky-600 dark:text-sky-400">{{ totalCpu }}</div>
       </div>
       <div class="flex-1 bg-green-50/50 dark:bg-green-950/20 p-4 rounded-md border border-green-100 dark:border-green-900/30">
         <div class="text-gray-500 dark:text-gray-400 text-sm mb-1">总内存 (GB)</div>
@@ -29,6 +29,7 @@
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue';
 import * as echarts from 'echarts';
 import { useAppStore } from '@/store/modules/app';
+import { useSkin } from '@/hooks/setting/useSkin';
 
 const props = defineProps({
   node: {
@@ -38,6 +39,7 @@ const props = defineProps({
 });
 
 const appStore = useAppStore();
+const { skin, skinChart } = useSkin();
 const isDark = computed(() => appStore.getDarkMode === 'dark');
 
 const titleColor = computed(() => isDark.value ? '#c9d1d9' : '#333');
@@ -128,7 +130,7 @@ const renderEcharts = () => {
     ]
   };
 
-  myChart.setOption(option);
+  myChart.setOption(skinChart(option));
 };
 
 const resizeChart = () => myChart?.resize();
@@ -139,7 +141,7 @@ watch(() => props.node, () => {
   });
 }, { deep: true });
 
-watch(isDark, () => {
+watch([isDark, skin], () => {
   renderEcharts();
 });
 

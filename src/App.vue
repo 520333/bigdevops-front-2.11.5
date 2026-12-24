@@ -15,26 +15,22 @@
   import { useDarkModeTheme } from '@/hooks/setting/useDarkModeTheme';
   import 'dayjs/locale/zh-cn';
   import { computed } from 'vue';
+  import { useSkin } from '@/hooks/setting/useSkin';
 
   // support Multi-language
   const { getAntdLocale } = useLocale();
 
   const { isDark, darkTheme } = useDarkModeTheme();
 
-  const themeConfig = computed(() =>
-    Object.assign(
-      {
-        token: {
-          colorPrimary: '#0960bd',
-          colorSuccess: '#55D187',
-          colorWarning: '#EFBD47',
-          colorError: '#ED6F6F',
-          colorInfo: '#0960bd',
-        },
-      },
-      isDark.value ? darkTheme : {},
-    ),
-  );
+  const { skinConfig } = useSkin();
+
+  const themeConfig = computed(() => {
+    const { token, lightToken, darkToken } = skinConfig.value;
+    return {
+      ...(isDark.value ? darkTheme : {}),
+      token: { ...token, ...(isDark.value ? darkToken : lightToken) },
+    };
+  });
   // Listening to page changes and dynamically changing site titles
   useTitle();
 </script>

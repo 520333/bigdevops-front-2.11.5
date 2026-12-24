@@ -16,7 +16,7 @@ export const columns: BasicColumn[] = [
           icon: isParent ? 'ant-design:folder-open-filled' : 'ant-design:link-outlined',
           style: {
             marginRight: '8px',
-            color: isParent ? '#faad14' : '#8c8c8c',
+            color: isParent ? 'var(--warning-color)' : '#8c8c8c',
             fontSize: isParent ? '16px' : '14px'
           },
         }),

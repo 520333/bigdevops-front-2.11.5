@@ -4,8 +4,7 @@
 html[data-theme='light'] {
   .@{prefix-cls} {
     .ant-tabs-tab:not(.ant-tabs-tab-active) {
-      border: 1px solid #d9d9d9 !important;
-      border-bottom-color: #f0f0f0 !important;
+      border: 1px solid transparent !important;
     }
   }
 }
@@ -35,7 +34,7 @@ html[data-theme='light'] {
   z-index: 10;
   height: @multiple-height + 2;
   border-bottom: 1px solid @border-color-base;
-  background-color: @component-background;
+  background-color: var(--shell-background-color);
   line-height: @multiple-height + 2;
 
   .ant-tabs-small {
@@ -48,7 +47,7 @@ html[data-theme='light'] {
       margin: 0;
       padding-top: 2px;
       border: 0;
-      background-color: @component-background;
+      background-color: var(--shell-background-color);
       box-shadow: none;
 
       .ant-tabs-nav-container {
@@ -60,7 +59,7 @@ html[data-theme='light'] {
         height: calc(@multiple-height);
         padding-right: 12px;
         transition: none;
-        background-color: @component-background;
+        background-color: var(--shell-background-color);
         color: @text-color-base;
         line-height: calc(@multiple-height);
 
@@ -109,10 +108,11 @@ html[data-theme='light'] {
         padding-left: 18px;
         transition: none;
         border: 0;
-        background: @primary-color;
+        background: var(--tab-active-bg);
+        font-weight: 600;
 
         span {
-          color: @white !important;
+          color: var(--tab-active-color) !important;
         }
 
         .ant-tabs-tab-remove {
@@ -121,7 +121,7 @@ html[data-theme='light'] {
 
         svg {
           width: 0.7em;
-          fill: @white;
+          fill: var(--tab-active-color);
         }
       }
     }

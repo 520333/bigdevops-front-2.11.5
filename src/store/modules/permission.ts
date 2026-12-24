@@ -20,6 +20,7 @@ import { ERROR_LOG_ROUTE, PAGE_NOT_FOUND_ROUTE } from '@/router/routes/basic';
 import { filter } from '@/utils/helper/treeHelper';
 
 import { getMenuList } from '@/api/sys/menu';
+import { flattenDashboardMenu, resolveMenuIcon } from '@/settings/menuIconSetting';
 import { getPermCode } from '@/api/sys/user';
 
 import { useMessage } from '@/hooks/web/useMessage';
@@ -239,6 +240,10 @@ export const usePermissionStore = defineStore({
           try {
             await this.changePermissionCode();
             routeList = (await getMenuList()) as AppRouteRecordRaw[];
+            routeList.forEach(({ name, meta }) => {
+              if (meta) meta.icon = resolveMenuIcon(name, meta.icon);
+            });
+            flattenDashboardMenu(routeList);
           } catch (error) {
             console.error(error);
           }

@@ -9,7 +9,18 @@
       content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=0"
     />
     <title><%= VITE_GLOB_APP_TITLE %></title>
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon-warm.ico" />
+    <script>
+      // 在页面渲染前确定主题，避免加载页闪烁。键名和取值见 src/settings/skinSetting.ts
+      try {
+        if (localStorage.getItem('__APP__SKIN__') === 'classic') {
+          document.documentElement.setAttribute('data-skin', 'classic');
+        }
+        if (localStorage.getItem('__APP__DARK__MODE__') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app">
@@ -20,7 +31,7 @@
         }
 
         html[data-theme='dark'] .app-loading {
-          background-color: #2c344a;
+          background-color: #1f1e1d;
         }
 
         html[data-theme='dark'] .app-loading .app-loading-title {
@@ -34,7 +45,28 @@
           justify-content: center;
           width: 100%;
           height: 100%;
+          background-color: #faf9f5;
+        }
+
+        html[data-skin='classic'] .app-loading {
           background-color: #f4f7f9;
+        }
+
+        html[data-skin='classic'][data-theme='dark'] .app-loading {
+          background-color: #2c344a;
+        }
+
+        html[data-skin='classic'] .app-loading .dot i {
+          background-color: #0065cc;
+        }
+
+        html .app-loading .logo-classic,
+        html[data-skin='classic'] .app-loading .logo-warm {
+          display: none;
+        }
+
+        html[data-skin='classic'] .app-loading .logo-classic {
+          display: block;
         }
 
         .app-loading .app-loading-wrap {
@@ -93,7 +125,7 @@
           animation: ant-spin-move 1s infinite linear alternate;
           border-radius: 100%;
           opacity: 0.3;
-          background-color: #0065cc;
+          background-color: #b85734;
         }
 
         .dot i:nth-child(1) {
@@ -133,7 +165,8 @@
       </style>
       <div class="app-loading">
         <div class="app-loading-wrap">
-          <img src="/logo.png" class="app-loading-logo" alt="Logo" />
+          <img src="/logo-warm.png" class="app-loading-logo logo-warm" alt="Logo" />
+          <img src="/logo.png" class="app-loading-logo logo-classic" alt="" />
           <div class="app-loading-dots">
             <span class="dot dot-spin"><i></i><i></i><i></i><i></i></span>
           </div>

@@ -4,7 +4,7 @@
 -->
 <template>
   <div class="anticon" :class="getAppLogoClass" @click="goHome">
-    <img src="../../../assets/images/logo.png" />
+    <img :src="skin === 'claude' ? logoWarm : logoClassic" alt="" />
     <div class="ml-2 truncate md:opacity-100" :class="getTitleClass" v-show="showTitle">
       {{ title }}
     </div>
@@ -18,6 +18,9 @@
   import { useDesign } from '@/hooks/web/useDesign';
   import { PageEnum } from '@/enums/pageEnum';
   import { useUserStore } from '@/store/modules/user';
+  import { useSkin } from '@/hooks/setting/useSkin';
+  import logoClassic from '@/assets/images/logo.png';
+  import logoWarm from '@/assets/images/logo-warm.png';
 
   const props = defineProps({
     /**
@@ -37,6 +40,7 @@
   const { prefixCls } = useDesign('app-logo');
   const { getCollapsedShowTitle } = useMenuSetting();
   const userStore = useUserStore();
+  const { skin } = useSkin();
   const { title } = useGlobSetting();
   const go = useGo();
 
@@ -76,7 +80,7 @@
     }
 
     &.light &__title {
-      color: @primary-color;
+      color: @text-color-base;
     }
 
     &.dark &__title {

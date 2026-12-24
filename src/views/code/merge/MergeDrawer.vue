@@ -30,7 +30,7 @@
         <a-button 
           v-if="isUpdate"
           type="primary" 
-          style="background-color: #52c41a; border-color: #52c41a;" 
+          style="background-color: var(--success-color); border-color: var(--success-color);" 
           :loading="submitLoading" 
           @click="handleDoMerge"
         >

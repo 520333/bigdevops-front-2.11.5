@@ -29,7 +29,7 @@ html[data-theme='light'] {
 
 [data-theme='dark'] {
   body {
-    background-color: #000;
+    background-color: var(--app-content-background-color);
     color: @text-color-base;
   }
 
@@ -38,7 +38,7 @@ html[data-theme='light'] {
     &[disabled]:hover,
     &[disabled]:focus,
     &[disabled]:active {
-      border-color: #303030;
+      border-color: @border-color-base;
       background: rgb(255 255 255 / 8%);
       color: rgb(255 255 255 / 30%);
     }
@@ -89,7 +89,7 @@ html[data-theme='light'] {
     }
 
     &-default:not(.ant-btn-background-ghost) {
-      border-color: #303030;
+      border-color: @border-color-base;
 
       &:hover,
       &:focus {
@@ -101,7 +101,7 @@ html[data-theme='light'] {
     &-default.is-disabled {
       &:hover,
       &:focus {
-        border-color: #303030;
+        border-color: @border-color-base;
         color: rgb(255 255 255 / 30%);
       }
     }

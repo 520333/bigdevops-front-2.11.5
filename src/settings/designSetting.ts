@@ -1,4 +1,5 @@
 import { ThemeEnum } from '../enums/appEnum';
+import { DEFAULT_SKIN, SKINS } from './skinSetting';
 
 export const prefixCls = 'vben';
 
@@ -15,7 +16,7 @@ export const layoutMultipleHeadePlaceholderTime = 0.6;
 
 // app theme preset color
 export const APP_PRESET_COLOR_LIST: string[] = [
-  '#0960bd',
+  '#b85734',
   '#0084f4',
   '#009688',
   '#536dfe',
@@ -43,7 +44,7 @@ export const HEADER_PRESET_BG_COLOR_LIST: string[] = [
 
 // sider preset color
 export const SIDE_BAR_BG_COLOR_LIST: string[] = [
-  '#001529',
+  SKINS[DEFAULT_SKIN].siderBg,
   '#212121',
   '#273352',
   '#ffffff',

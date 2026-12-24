@@ -13,3 +13,4 @@ export const AppProvider = withInstall(appProvider);
 export const AppSearch = withInstall(appSearch);
 export const AppLocalePicker = withInstall(appLocalePicker);
 export const AppDarkModeToggle = withInstall(appDarkModeToggle);
+export { default as AppSkinToggle } from './src/AppSkinToggle.vue';

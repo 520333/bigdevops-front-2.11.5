@@ -81,7 +81,7 @@
         }
 
         svg {
-          fill: #000;
+          fill: @text-color-base;
         }
       }
 
@@ -133,7 +133,7 @@
   &--light {
     border-bottom: 1px solid @header-light-bottom-border-color;
     border-left: 1px solid @header-light-bottom-border-color;
-    background-color: @white !important;
+    background-color: var(--shell-background-color) !important;
 
     .@{header-prefix-cls}-logo {
       color: @text-color-base;

@@ -7,6 +7,7 @@ import { PROJ_CFG_KEY } from '@/enums/cacheEnum';
 import projectSetting from '@/settings/projectSetting';
 
 import { updateDarkTheme } from '@/logics/theme/dark';
+import { applySkin, resolveSiderBg } from '@/logics/theme/skin';
 import { updateHeaderBgColor, updateSidebarBgColor } from '@/logics/theme/updateBackground';
 import { updateColorWeak } from '@/logics/theme/updateColorWeak';
 import { updateGrayMode } from '@/logics/theme/updateGrayMode';
@@ -26,6 +27,10 @@ export function initAppConfigStore() {
   const appStore = useAppStore();
   let projCfg = Persistent.getLocal<ProjectConfig>(PROJ_CFG_KEY);
   projCfg = deepMerge(projectSetting, projCfg || {});
+  const skin = appStore.getSkin;
+  applySkin(skin);
+  // 浏览器里可能存着旧版本或另一个主题的默认颜色
+  projCfg.menuSetting.bgColor = resolveSiderBg(projCfg.menuSetting.bgColor, skin);
   const darkMode = appStore.getDarkMode;
   const {
     colorWeak,

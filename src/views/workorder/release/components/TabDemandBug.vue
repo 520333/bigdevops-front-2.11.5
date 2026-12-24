@@ -18,7 +18,7 @@
       :pagination="false"
       size="middle"
       bordered
-      class="bg-white dark:bg-[#151515] rounded border border-gray-100 dark:border-zinc-800"
+      class="bg-white rounded border border-gray-100 dark:border-zinc-800"
     >
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'code'">

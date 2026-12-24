@@ -17,12 +17,14 @@
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue';
 import * as echarts from 'echarts';
 import { useAppStore } from '@/store/modules/app';
+import { useSkin } from '@/hooks/setting/useSkin';
 
 const props = defineProps({
   node: { type: Object, default: () => ({}) }
 });
 
 const appStore = useAppStore();
+const { skin, skinChart } = useSkin();
 const isDark = computed(() => appStore.getDarkMode === 'dark');
 
 const titleColor = computed(() => isDark.value ? '#c9d1d9' : '#333');
@@ -98,14 +100,14 @@ const renderEcharts = () => {
       }
     ]
   };
-  myChart.setOption(option);
+  myChart.setOption(skinChart(option));
 };
 
 const resizeChart = () => myChart?.resize();
 
 watch(() => props.node, () => nextTick(() => renderEcharts()), { deep: true });
 
-watch(isDark, () => {
+watch([isDark, skin], () => {
   renderEcharts();
 });
 

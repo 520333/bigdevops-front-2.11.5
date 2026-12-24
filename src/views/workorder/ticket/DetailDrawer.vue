@@ -369,9 +369,9 @@ html[data-theme='dark'] :deep(.ant-input[disabled]),
 html[data-theme='dark'] :deep(.ant-select-disabled .ant-select-selector),
 html.dark :deep(.ant-input[disabled]),
 html.dark :deep(.ant-select-disabled .ant-select-selector) {
-  background-color: #1f1f1f !important;
+  background-color: var(--fill-color) !important;
   color: rgba(255, 255, 255, 0.75) !important;
-  border-color: #303030 !important;
+  border-color: var(--border-color) !important;
 }
 
 html[data-theme='dark'] :deep(.ant-form-item-label > label),

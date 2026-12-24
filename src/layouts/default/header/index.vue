@@ -43,6 +43,8 @@
 
       <FullScreen v-if="getShowFullScreen" :class="`${prefixCls}-action__item fullscreen-item`" />
 
+      <AppSkinToggle :class="`${prefixCls}-action__item`" />
+
       <AppLocalePicker
         v-if="getShowLocalePicker"
         :reload="true"
@@ -60,7 +62,7 @@
   import { Layout } from 'ant-design-vue';
   import { computed, unref } from 'vue';
 
-  import { AppLocalePicker, AppLogo, AppSearch } from '@/components/Application';
+  import { AppLocalePicker, AppLogo, AppSearch, AppSkinToggle } from '@/components/Application';
   import { SettingButtonPositionEnum } from '@/enums/appEnum';
   import { MenuModeEnum, MenuSplitTyeEnum } from '@/enums/menuEnum';
   import { useHeaderSetting } from '@/hooks/setting/useHeaderSetting';

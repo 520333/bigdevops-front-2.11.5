@@ -7,7 +7,7 @@
 
     <div class="flex-1 overflow-y-auto px-2" v-loading="loading">
       <div
-        class="max-w-3xl mx-auto w-full py-4 p-6 rounded-lg border dark:border-zinc-800 shadow-sm bg-white dark:bg-[#151515]">
+        class="max-w-3xl mx-auto w-full py-4 p-6 rounded-lg border dark:border-zinc-800 shadow-sm bg-white">
         <div
           class="mb-6 p-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/30 rounded text-blue-700 dark:text-blue-400 text-sm">
           您正在基于模板 <strong>{{ templateDetail?.name }}</strong> 发起审批流转。

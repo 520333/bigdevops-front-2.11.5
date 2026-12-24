@@ -14,11 +14,14 @@ import { ThemeEnum } from '@/enums/appEnum';
 import { APP_DARK_MODE_KEY, PROJ_CFG_KEY, API_ADDRESS } from '@/enums/cacheEnum';
 import { Persistent } from '@/utils/cache/persistent';
 import { darkMode } from '@/settings/designSetting';
+import { SkinKey, SKIN_STORAGE_KEY } from '@/settings/skinSetting';
+import { readSkin } from '@/logics/theme/skin';
 import { resetRouter } from '@/router';
 import { deepMerge } from '@/utils';
 
 interface AppState {
   darkMode?: ThemeEnum;
+  skin: SkinKey;
   // Page loading status
   pageLoading: boolean;
   // project config
@@ -31,6 +34,7 @@ export const useAppStore = defineStore({
   id: 'app',
   state: (): AppState => ({
     darkMode: undefined,
+    skin: readSkin(),
     pageLoading: false,
     projectConfig: Persistent.getLocal(PROJ_CFG_KEY),
     beforeMiniInfo: {},
@@ -45,6 +49,10 @@ export const useAppStore = defineStore({
         localStorage.getItem(APP_DARK_MODE_KEY) ||
         darkMode
       );
+    },
+
+    getSkin(state): SkinKey {
+      return state.skin;
     },
 
     getBeforeMiniInfo(state): BeforeMiniState {
@@ -79,6 +87,11 @@ export const useAppStore = defineStore({
     setDarkMode(mode: ThemeEnum): void {
       this.darkMode = mode;
       localStorage.setItem(APP_DARK_MODE_KEY, mode);
+    },
+
+    setSkin(skin: SkinKey): void {
+      this.skin = skin;
+      localStorage.setItem(SKIN_STORAGE_KEY, skin);
     },
 
     setBeforeMiniInfo(state: BeforeMiniState): void {

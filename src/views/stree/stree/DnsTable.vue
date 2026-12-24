@@ -129,7 +129,7 @@ export default defineComponent({
           
           const isElb = id.includes('arn:aws') || id.includes('loadbalancer');
           const typeLabel = isElb ? '[ELB]' : '[ECS]';
-          const color = isElb ? '#722ed1' : '#1890ff';
+          const color = isElb ? '#722ed1' : 'var(--primary-color)';
 
           // 截取显示
           const parts = id.split('/');

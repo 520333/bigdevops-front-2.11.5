@@ -24,9 +24,9 @@
                 <span class="block w-full select-none truncate">{{ title }}</span>
                 <template #overlay>
                   <a-menu @click="({ key: menuKey }) => onContextMenuClick(title, menuKey, id, level, children, isLeaf)">
-                    <a-menu-item key="1" v-if="!isLeaf"><Icon icon="ant-design:plus-outlined" class="mr-2" color="#55D187" />新增节点</a-menu-item>
-                    <a-menu-item key="2"><Icon icon="ant-design:delete-outlined" class="mr-2" color="#F56C6C" />删除节点</a-menu-item>
-                    <a-menu-item key="3"><Icon icon="clarity:note-edit-line" class="mr-2" color="#E6A23C" />编辑节点</a-menu-item>
+                    <a-menu-item key="1" v-if="!isLeaf"><Icon icon="ant-design:plus-outlined" class="mr-2" color="var(--success-color)" />新增节点</a-menu-item>
+                    <a-menu-item key="2"><Icon icon="ant-design:delete-outlined" class="mr-2" color="var(--error-color)" />删除节点</a-menu-item>
+                    <a-menu-item key="3"><Icon icon="clarity:note-edit-line" class="mr-2" color="var(--warning-color)" />编辑节点</a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
@@ -69,9 +69,9 @@
                   <span class="block w-full select-none truncate">{{ title }}</span>
                   <template #overlay>
                     <a-menu @click="({ key: menuKey }) => onContextMenuClick(title, menuKey, id, level, children)">
-                      <a-menu-item key="1"><Icon icon="ant-design:plus-outlined" class="mr-2" color="#55D187" />新增节点</a-menu-item>
-                      <a-menu-item key="2"><Icon icon="ant-design:delete-outlined" class="mr-2" color="#F56C6C" />删除节点</a-menu-item>
-                      <a-menu-item key="3"><Icon icon="clarity:note-edit-line" class="mr-2" color="#E6A23C" />编辑节点</a-menu-item>
+                      <a-menu-item key="1"><Icon icon="ant-design:plus-outlined" class="mr-2" color="var(--success-color)" />新增节点</a-menu-item>
+                      <a-menu-item key="2"><Icon icon="ant-design:delete-outlined" class="mr-2" color="var(--error-color)" />删除节点</a-menu-item>
+                      <a-menu-item key="3"><Icon icon="clarity:note-edit-line" class="mr-2" color="var(--warning-color)" />编辑节点</a-menu-item>
                     </a-menu>
                   </template>
                 </a-dropdown>

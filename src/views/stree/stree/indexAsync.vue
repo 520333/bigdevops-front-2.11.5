@@ -5,7 +5,7 @@
         <!-- 服务树列表 -->
         <Col :span="isTreeCollapsed ? 0 : 6" v-show="!isTreeCollapsed" class="flex flex-col">
         <div
-          class="bg-white dark:bg-[#151515] p-4 rounded-md border border-gray-100 dark:border-zinc-800 h-full flex flex-col">
+          class="bg-white p-4 rounded-md border border-gray-100 dark:border-zinc-800 h-full flex flex-col">
           <div class="flex justify-between items-center mb-4 pb-4 border-b border-gray-100 dark:border-zinc-800">
             <span class="text-base font-medium text-gray-800 dark:text-gray-200">节点树</span>
             <a-button type="primary" size="small" preIcon="ant-design:plus-outlined" @click="addTopNode()"
@@ -22,16 +22,16 @@
                   <a-menu
                     @click="({ key: menuKey }) => onContextMenuClick(title, menuKey, id, level, children, isLeaf)">
                     <a-menu-item key="1" v-if="!isLeaf && hasPermission('POST:/api/stree/createStreeNode')">
-                      <Icon icon="ant-design:plus-outlined" class="mr-2" color="#55D187" />新增节点
+                      <Icon icon="ant-design:plus-outlined" class="mr-2" color="var(--success-color)" />新增节点
                     </a-menu-item>
                     <a-menu-item key="4" v-if="!isLeaf && hasPermission('POST:/api/stree/createStreeNode')">
-                      <Icon icon="ant-design:thunderbolt-outlined" class="mr-2" color="#1890FF" />批量添加叶子节点
+                      <Icon icon="ant-design:thunderbolt-outlined" class="mr-2" color="var(--primary-color)" />批量添加叶子节点
                     </a-menu-item>
                     <a-menu-item key="2" v-if="hasPermission('DELETE:/api/stree/deleteStreeNode/:id')">
-                      <Icon icon="ant-design:delete-outlined" class="mr-2" color="#F56C6C" />删除节点
+                      <Icon icon="ant-design:delete-outlined" class="mr-2" color="var(--error-color)" />删除节点
                     </a-menu-item>
                     <a-menu-item key="3" v-if="hasPermission('POST:/api/stree/updateStreeNode')">
-                      <Icon icon="clarity:note-edit-line" class="mr-2" color="#E6A23C" />编辑节点
+                      <Icon icon="clarity:note-edit-line" class="mr-2" color="var(--warning-color)" />编辑节点
                     </a-menu-item>
                   </a-menu>
                 </template>
@@ -770,7 +770,7 @@ export default defineComponent({
 }
 
 :deep(.dns-transfer .ant-transfer-list-content-item:hover) {
-  background-color: rgba(24, 144, 255, 0.07) !important;
+  background-color: var(--primary-soft) !important;
 }
 
 :deep(.dns-transfer .ant-transfer-list-content-item-text) {
@@ -780,7 +780,7 @@ export default defineComponent({
 
 :deep(.ant-btn-dangerous:focus),
 :deep(.ant-btn-dangerous:focus-visible) {
-  border-color: #ff4d4f !important;
-  color: #ff4d4f !important;
+  border-color: var(--error-color) !important;
+  color: var(--error-color) !important;
 }
 </style>

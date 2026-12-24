@@ -64,9 +64,12 @@ export const searchFormSchema: FormSchema[] = [
     componentProps: {
       placeholder: '请选择状态',
       options: [
-        { label: 'Firing', value: 'firing' },
-        { label: 'Resolved', value: 'resolved' },
-        { label: 'Silenced', value: 'silenced' },
+        { label: '未恢复（全部）', value: 'active' },
+        { label: '告警中', value: 'firing' },
+        { label: '已升级', value: 'upgraded' },
+        { label: '已认领', value: 'renling' },
+        { label: '已屏蔽', value: 'silenced' },
+        { label: '已恢复', value: 'resolved' },
       ],
     }
   }

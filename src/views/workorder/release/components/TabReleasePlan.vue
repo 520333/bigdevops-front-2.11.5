@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5 p-2">
     <!-- 基础发版信息表单 -->
-    <div class="bg-white dark:bg-[#151515] p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+    <div class="bg-white p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
         <div class="flex items-center gap-2 font-bold text-gray-800 dark:text-gray-200">
           <span class="w-1.5 h-4 bg-blue-600 rounded"></span>
@@ -58,7 +58,7 @@
     </div>
 
     <!-- 回滚方案与应急预案 -->
-    <div class="bg-white dark:bg-[#151515] p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+    <div class="bg-white p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
         <div class="flex items-center gap-2 font-bold text-gray-800 dark:text-gray-200">
           <span class="w-1.5 h-4 bg-orange-500 rounded"></span>
@@ -82,7 +82,7 @@
     </div>
 
     <!-- 发布前与发布后验证 Checklist -->
-    <div class="bg-white dark:bg-[#151515] p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+    <div class="bg-white p-5 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
         <div class="flex items-center gap-2 font-bold text-gray-800 dark:text-gray-200">
           <span class="w-1.5 h-4 bg-green-500 rounded"></span>

@@ -2,8 +2,9 @@
   <div :class="prefixCls" class="relative w-full h-full px-4">
     <!-- 右上角控制栏（与原版保持一致） -->
     <div class="flex items-center absolute right-4 top-4 z-20">
+      <AppSkinToggle class="enter-x mr-3 text-lg" />
       <AppDarkModeToggle class="enter-x mr-2" v-if="!sessionTimeout" />
-      <AppLocalePicker class="text-white enter-x xl:text-gray-600" :show-text="false"
+      <AppLocalePicker class="enter-x" :show-text="false"
         v-if="!sessionTimeout && showLocale" />
     </div>
 
@@ -19,8 +20,8 @@
         <div class="hidden min-h-full pl-4 mr-4 xl:flex xl:flex-col xl:w-6/12">
           <AppLogo class="-enter-x" />
           <div class="my-auto">
-            <h1 class="m-0 text-4xl font-bold text-white -enter-x">统一运维平台</h1>
-            <p class="mt-4 mb-0 text-base text-white/75 -enter-x">
+            <h1 class="m-0 text-5xl hero-title -enter-x">统一运维平台</h1>
+            <p class="mt-4 mb-0 text-base hero-desc -enter-x">
               集群管理 · 持续交付 · 监控告警 · 资产管理
             </p>
           </div>
@@ -29,8 +30,8 @@
         <!-- 右侧表单区 (原版标准结构：flex w-full h-full py-5 xl:h-auto xl:py-0 xl:my-0 xl:w-6/12) -->
         <div class="flex w-full h-full py-5 xl:h-auto xl:py-0 xl:my-0 xl:w-6/12">
           <div :class="`${prefixCls}-form`"
-            class="relative w-full px-5 py-7 mx-auto my-auto rounded-xl shadow-md xl:ml-16 sm:px-8 xl:p-6 sm:w-[380px] lg:w-[400px] xl:w-[410px] enter-x">
-            <h2 class="text-2xl font-bold m-0 mb-5 form-title enter-x">登录 BigDevOps</h2>
+            class="relative w-full px-5 py-7 mx-auto my-auto rounded-2xl shadow-sm xl:ml-16 sm:px-8 xl:p-6 sm:w-[380px] lg:w-[400px] xl:w-[410px] enter-x">
+            <h2 class="text-2xl m-0 mb-5 form-title enter-x">登录 BigDevOps</h2>
 
             <!-- 单点登录：只显示后端已启用的方式 -->
             <div v-if="hasSso" class="flex flex-col gap-2.5 enter-x">
@@ -99,7 +100,7 @@
 import { ref, reactive, computed } from 'vue';
 import { Button, Input, Divider } from 'ant-design-vue';
 import { DingtalkCircleFilled, SafetyCertificateOutlined } from '@ant-design/icons-vue';
-import { AppDarkModeToggle, AppLocalePicker, AppLogo } from '@/components/Application';
+import { AppDarkModeToggle, AppLocalePicker, AppLogo, AppSkinToggle } from '@/components/Application';
 import { useDesign } from '@/hooks/web/useDesign';
 import { useI18n } from '@/hooks/web/useI18n';
 import { useLocaleStore } from '@/store/modules/locale';
@@ -201,122 +202,22 @@ async function handleSso(provider: SsoProvider) {
 <style lang="less">
 @prefix-cls: ~'@{namespace}-login-devops';
 @logo-prefix-cls: ~'@{namespace}-app-logo';
-@dark-bg: #293146;
 
-html[data-theme='dark'] {
-  .@{prefix-cls} {
-    background-color: @dark-bg;
-
-    &::before {
-      background-image: url('@/assets/svg/login-bg-dark.svg');
-    }
-
-    // 输入框外层容器 (消除外框内框断层与黑斑)
-    .ant-input-affix-wrapper {
-      background-color: #232a3b !important;
-      border-color: #3b455b !important;
-      color: #fff !important;
-
-      // 核心：强制内层真实 input 背景完全透明，由外层统领，min-width: 0 避免挤出右侧眼睛图标
-      >input.ant-input {
-        background-color: transparent !important;
-        color: #fff !important;
-        border: none !important;
-        box-shadow: none !important;
-        min-width: 0 !important;
-        flex: 1 1 auto;
-      }
-
-      .ant-input-prefix,
-      .ant-input-suffix {
-        color: #94a3b8 !important;
-        display: inline-flex;
-        align-items: center;
-      }
-
-      &:hover,
-      &-focused {
-        border-color: #2563eb !important;
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
-      }
-    }
-
-    // 普通无 affix 的 input
-    input.ant-input {
-      background-color: #232a3b !important;
-      border-color: #3b455b !important;
-      color: #fff !important;
-    }
-
-    // 核心修复：修复 Chrome/Edge 浏览器自动填充（Autofill）导致的文字变纯黑 bug
-    input:-webkit-autofill,
-    input:-webkit-autofill:hover,
-    input:-webkit-autofill:focus,
-    input:-webkit-autofill:active {
-      -webkit-text-fill-color: #fff !important;
-      -webkit-box-shadow: 0 0 0 1000px #232a3b inset !important;
-      box-shadow: 0 0 0 1000px #232a3b inset !important;
-      transition: background-color 5000s ease-in-out 0s !important;
-    }
-
-    .ant-btn:not(.ant-btn-link, .ant-btn-primary) {
-      border: 1px solid #4a5569;
-      color: #e2e8f0;
-    }
-
-    // 卡片背景：通透精致毛玻璃
-    &-form {
-      background: rgba(30, 41, 59, 0.75) !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5) !important;
-      backdrop-filter: blur(16px);
-    }
-
-    .form-title {
-      color: #fff;
-    }
-
-    .login-divider {
-      border-color: #3b455b;
-      color: #94a3b8;
-    }
-
-    .forgot-link-btn {
-      color: #38bdf8 !important;
-
-      &:hover {
-        color: #7dd3fc !important;
-      }
-    }
-  }
-}
-
-/* 基础样式 (原版标准机制) */
 .@{prefix-cls} {
   min-height: 100%;
   overflow: hidden;
+  background-color: var(--shell-background-color);
+  color: var(--text-color);
 
-  /* stylelint-disable-next-line media-query-no-invalid */
-  @media (max-width: @screen-xl) {
-    background-color: #293146;
-
-    .@{prefix-cls}-form {
-      background-color: #fff;
-    }
-  }
-
+  /* 左侧色块 */
   &::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
+    width: 48%;
     height: 100%;
-    margin-left: -48%;
-    background-image: url('@/assets/svg/login-bg.svg');
-    background-repeat: no-repeat;
-    background-position: 100%;
-    background-size: auto 100%;
+    background-color: var(--login-panel-color);
 
     /* stylelint-disable-next-line media-query-no-invalid */
     @media (max-width: @screen-xl) {
@@ -324,14 +225,23 @@ html[data-theme='dark'] {
     }
   }
 
-  /* 原版 AppLogo 规范 */
+  .hero-title,
+  .form-title {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+
+  .hero-desc {
+    color: var(--text-color-soft);
+  }
+
   .@{logo-prefix-cls} {
     position: absolute;
     top: 12px;
     height: 30px;
 
     &__title {
-      color: #fff;
+      color: var(--text-color);
       font-size: 16px;
     }
 
@@ -347,7 +257,6 @@ html[data-theme='dark'] {
       height: 80px;
 
       &__title {
-        color: #fff;
         font-size: 24px;
       }
 
@@ -380,16 +289,17 @@ html[data-theme='dark'] {
     width: 100%;
   }
 
-  /* 亮色模式表单背景与固定尺寸 */
+  /* 浏览器自动填充时保持主题里的文字和背景颜色 */
+  input:-webkit-autofill {
+    -webkit-text-fill-color: var(--text-color) !important;
+    box-shadow: 0 0 0 1000px var(--component-background-color) inset !important;
+  }
+
   &-form {
     width: 410px;
     max-width: 100%;
-    background-color: #fff;
-    border: 1px solid #f0f0f0;
-  }
-
-  .form-title {
-    color: #1f2937;
+    border: 1px solid var(--border-color);
+    background-color: var(--component-background-color);
   }
 
   .sso-btn {
@@ -400,8 +310,40 @@ html[data-theme='dark'] {
 
   .login-divider {
     margin: 18px 0;
-    color: #6b7280;
+    color: var(--text-color-soft);
     font-size: 12px;
+  }
+}
+
+/* 经典蓝主题：左侧保留原来的蓝色弧形背景 */
+html[data-skin='classic'] .@{prefix-cls} {
+  /* stylelint-disable-next-line media-query-no-invalid */
+  @media (min-width: (@screen-xl + 1)) {
+    &::before {
+      width: 100%;
+      margin-left: -48%;
+      background-image: url('@/assets/svg/login-bg.svg');
+      background-repeat: no-repeat;
+      background-position: 100%;
+      background-size: auto 100%;
+    }
+
+    .hero-title,
+    .container .@{logo-prefix-cls}__title {
+      color: #fff;
+    }
+
+    .hero-desc {
+      color: rgb(255 255 255 / 75%);
+    }
+  }
+}
+
+html[data-skin='classic'][data-theme='dark'] .@{prefix-cls} {
+  background-color: #293146;
+
+  &::before {
+    background-image: url('@/assets/svg/login-bg-dark.svg');
   }
 }
 </style>

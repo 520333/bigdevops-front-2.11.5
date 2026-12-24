@@ -147,7 +147,8 @@
     }
 
     &:not(.ant-layout-sider-dark) {
-      // box-shadow: 2px 0 8px 0 rgba(29, 35, 41, 0.05);
+      border-right: 1px solid @border-color-base;
+      background-color: @sider-dark-bg-color;
 
       .ant-layout-sider-trigger {
         border-top: 1px solid @border-color-light;

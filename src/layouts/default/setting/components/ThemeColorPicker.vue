@@ -67,7 +67,7 @@
       }
 
       &--active {
-        border: 1px solid lighten(@primary-color, 10%);
+        border: 1px solid var(--primary-hover);
 
         svg {
           display: inline-block;

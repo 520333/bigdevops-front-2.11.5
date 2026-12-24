@@ -108,7 +108,7 @@
 
         &[data-score='0'] {
           width: 20%;
-          background-color: darken(@error-color, 10%);
+          background-color: var(--error-active);
         }
 
         &[data-score='1'] {
@@ -123,7 +123,7 @@
 
         &[data-score='3'] {
           width: 80%;
-          background-color: fade(@success-color, 50%);
+          background-color: var(--success-hover);
         }
 
         &[data-score='4'] {

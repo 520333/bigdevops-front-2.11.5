@@ -206,6 +206,11 @@
       }
     }
 
+    .ant-page-header-heading-title {
+      font-family: var(--font-heading);
+      font-weight: 600;
+    }
+
     &-content-bg {
       background-color: @component-background;
     }

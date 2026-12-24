@@ -78,7 +78,7 @@
 
         &-selected {
           z-index: 2;
-          background-color: fade(@primary-color, 10);
+          background-color: var(--primary-soft);
           color: @primary-color;
 
           .light-border();
@@ -107,7 +107,7 @@
     // }
 
     &-light {
-      background-color: #fff;
+      background-color: @sider-dark-bg-color;
 
       .@{menu-prefix-cls}-submenu-active {
         color: @primary-color !important;
@@ -218,7 +218,7 @@
     &-light&-vertical &-item {
       &-active:not(.@{menu-prefix-cls}-submenu) {
         z-index: 2;
-        background-color: fade(@primary-color, 10);
+        background-color: var(--primary-soft);
         color: @primary-color;
 
         .light-border();
@@ -228,13 +228,13 @@
       }
 
       &:not(&-selected):hover {
-        background-color: rgb(0 0 0 / 6%);
+        background-color: var(--shell-hover-color);
       }
     }
 
     &-light&-vertical &-submenu-title {
       &:not(&-selected):hover {
-        background-color: rgb(0 0 0 / 6%);
+        background-color: var(--shell-hover-color);
       }
     }
 
@@ -242,7 +242,7 @@
       > li.@{menu-prefix-cls}-item-active,
       .@{menu-prefix-cls}-submenu-active {
         position: relative;
-        background-color: fade(@primary-color, 5);
+        background-color: var(--primary-soft);
 
         &::after {
           display: none;
@@ -264,8 +264,10 @@
     &-dark&-vertical &-submenu-title {
       color: @menu-dark-subsidiary-color;
       &-active:not(.@{menu-prefix-cls}-submenu) {
-        background-color: @primary-color !important;
+        background-color: var(--menu-dark-active-bg) !important;
         color: #fff !important;
+
+        .light-border();
       }
 
       &:hover {
