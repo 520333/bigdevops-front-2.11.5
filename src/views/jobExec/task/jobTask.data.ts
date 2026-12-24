@@ -56,12 +56,13 @@ export const leftFormSchema: FormSchema[] = [
         afterFetch: (res) => (res ? listToTree(res, { id: 'id', pid: 'pId' }) : []),
 
         onChange: async (nodeId: number) => {
-          if (!nodeId) {
-            formModel.machineData = [];
-            return;
-          }
+          // 换节点后清空已选机器，否则看不到的机器仍会执行
+          formModel.machineData = [];
+          formModel.targetIps = [];
+          if (!nodeId) return;
           try {
             const ecsList = await getStreeNodeEcsList(nodeId);
+            if (formModel.treeNodeId !== nodeId) return;
             const transferData: any[] = [];
             ecsList.forEach((ecs: any) => {
               if (ecs.PrivateIpAddress && ecs.PrivateIpAddress.length > 0) {

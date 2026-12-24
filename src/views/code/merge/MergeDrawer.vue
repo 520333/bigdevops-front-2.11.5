@@ -16,9 +16,9 @@
       </div>
       <div class="text-gray-600">
         将把 <Tag color="cyan">{{ recordData?.sourceBranch }}</Tag> 
-        合并入 <Tag color="blue">{{ recordData?.targetBranch }}</Tag>，
-        目前系统检测 <b>无代码冲突</b>，可自动合并。
+        合并入 <Tag color="blue">{{ recordData?.targetBranch }}</Tag>。
       </div>
+      <Alert class="!mt-3" show-icon :type="mergeTip.type" :message="mergeTip.text" />
     </div>
 
     <BasicForm @register="registerForm" v-if="isUpdate" />
@@ -26,12 +26,15 @@
     <template #footer>
       <Space>
         <a-button @click="closeDrawer">取消</a-button>
-        <a-button v-if="isUpdate" type="primary" danger @click="handleReject">拒绝 (Close MR)</a-button>
+        <Popconfirm v-if="isUpdate" title="确定拒绝并关闭这个合并请求吗？" @confirm="handleReject">
+          <a-button danger>拒绝 (Close MR)</a-button>
+        </Popconfirm>
         <a-button 
           v-if="isUpdate"
           type="primary" 
           style="background-color: var(--success-color); border-color: var(--success-color);" 
-          :loading="submitLoading" 
+          :loading="submitLoading"
+          :disabled="recordData?.mergeState === 'conflict'"
           @click="handleDoMerge"
         >
           确认合并 (Merge)
@@ -42,8 +45,8 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue';
-  import { Space, Tag, message } from 'ant-design-vue';
+  import { computed, ref } from 'vue';
+  import { Alert, Popconfirm, Space, Tag, message } from 'ant-design-vue';
   import { BasicDrawer, useDrawerInner } from '@/components/Drawer';
   import { Description, useDescription } from '@/components/Description';
   import { BasicForm, useForm } from '@/components/Form';
@@ -53,6 +56,17 @@
   const emit = defineEmits(['success', 'register']);
   const submitLoading = ref(false);
   const recordData = ref<Recordable | null>(null);
+  // 冲突状态来自 Git 平台
+  const mergeTip = computed((): { type: 'success' | 'error' | 'warning'; text: string } => {
+    switch (recordData.value?.mergeState) {
+      case 'ok':
+        return { type: 'success', text: '没有代码冲突，可以合并' };
+      case 'conflict':
+        return { type: 'error', text: '有代码冲突，请先解决冲突再合并' };
+      default:
+        return { type: 'warning', text: 'Git 平台暂时没有确认能否合并，可能有冲突或检查未通过' };
+    }
+  });
 
   // 1. 详情组件配置
   const [registerDesc, { setDescProps }] = useDescription({
@@ -86,8 +100,8 @@
         field: 'deleteSource',
         label: '分支清理',
         component: 'Switch',
-        defaultValue: true,
-        helpMessage: '合并成功后，是否自动删除源分支？',
+        defaultValue: false,
+        helpMessage: '合并成功后，是否自动删除源分支？长期使用的分支不要删除',
         componentProps: { checkedChildren: '是', unCheckedChildren: '否' }
       },
       {

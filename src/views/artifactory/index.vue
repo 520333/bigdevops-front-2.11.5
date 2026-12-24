@@ -3,8 +3,8 @@
     <div class="bg-white p-4 rounded-md shadow-sm mb-4">
       <Space wrap>
         <span class="font-bold">选择项目 / 仓库:</span>
-        <Select v-model:value="selectedProject" style="width: 280px" :options="repoOptions" :loading="loadingRepos"
-          @change="fetchTree" placeholder="请选择项目仓库" />
+        <Select :value="selectedProject" style="width: 280px" :options="repoOptions" :loading="loadingRepos"
+          @change="handleProjectChange" placeholder="请选择项目仓库" />
         <Button type="primary" preIcon="ant-design:reload-outlined" @click="fetchTree" :loading="loadingTree">
           刷新
         </Button>
@@ -27,7 +27,8 @@
             暂无文件或未查找到对应构件
           </div>
           <Tree v-else :tree-data="treeData" :field-names="{ title: 'title', key: 'path', children: 'children' }"
-            :show-icon="false" :default-expand-all="true" @select="handleSelectNode" class="artifactory-tree">
+            :show-icon="false" :default-expand-all="true"
+            :selected-keys="activeFile ? [activeFile.path] : []" @select="handleSelectNode" class="artifactory-tree">
             <template #title="{ title, isFolder, extension }">
               <span class="inline-flex items-center gap-2 py-1 select-none">
                 <FolderOutlined v-if="isFolder" class="text-amber-500 text-base" />
@@ -56,9 +57,11 @@
           <div class="flex justify-between items-center pb-3 border-b mb-3">
             <span class="font-bold text-base flex items-center gap-2">
               <CodeOutlined /> {{ activeFile.path }}
+              <Tag v-if="isDirty" color="warning">未保存</Tag>
             </span>
             <Space>
               <Button type="primary" preIcon="ant-design:save-outlined" @click="handleSaveFile" :loading="savingFile"
+                :disabled="loadingContent || loadFailed"
                 v-auth="'POST:/api/artifactory/save'">
                 保存修改
               </Button>
@@ -73,7 +76,11 @@
             </Space>
           </div>
 
-          <Spin :spinning="loadingContent" class="flex-1">
+          <div v-if="loadFailed" class="text-center py-20">
+            <div class="mb-3">文件内容加载失败</div>
+            <Button @click="openFile(activeFile)">重新加载</Button>
+          </div>
+          <Spin v-else :spinning="loadingContent" class="flex-1">
             <div class="border rounded overflow-hidden">
               <Codemirror v-model="fileContent" placeholder="请在此编辑配置文件..." :style="{ height: '560px' }"
                 :extensions="editorExtensions" />
@@ -229,7 +236,7 @@ export default defineComponent({
     CreateRepoModal,
   },
   setup() {
-    const { createMessage } = useMessage();
+    const { createMessage, createConfirm } = useMessage();
     const selectedProject = ref<string>('');
     const repoOptions = ref<{ label: string; value: string }[]>([]);
     const loadingRepos = ref(false);
@@ -242,7 +249,36 @@ export default defineComponent({
     const fileContent = ref<string>('');
     const originalContent = ref<string>('');
     const loadingContent = ref(false);
+    const loadFailed = ref(false);
     const savingFile = ref(false);
+    const isDirty = computed(
+      () => !!activeFile.value && !isBinary.value && fileContent.value !== originalContent.value,
+    );
+    // 切换文件时递增，用来丢弃上一个文件迟到的内容
+    let fileRequestId = 0;
+
+    const closeFile = () => {
+      fileRequestId++;
+      activeFile.value = null;
+      activeFileDetail.value = null;
+      fileContent.value = originalContent.value = '';
+      loadingContent.value = loadFailed.value = false;
+    };
+
+    // 有未保存的修改时，先确认再离开当前文件
+    const confirmLeave = () =>
+      new Promise<boolean>((resolve) => {
+        if (!isDirty.value) return resolve(true);
+        createConfirm({
+          iconType: 'warning',
+          title: '放弃未保存的修改？',
+          content: `${activeFile.value.path} 的修改还没有保存`,
+          okText: '放弃修改',
+          cancelText: '继续编辑',
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        });
+      });
 
     const [registerUploadModal, { openModal: openUploadModal }] = useModal();
     const [registerDiffModal, { openModal: openDiffModal }] = useModal();
@@ -308,74 +344,79 @@ export default defineComponent({
       });
     };
 
-    // 加载目录树
+    // 加载目录树，当前打开的文件保持不变
     const fetchTree = async () => {
-      if (!selectedProject.value) {
-        createMessage.warning('请输入项目名称');
+      const project = selectedProject.value;
+      if (!project) {
+        createMessage.warning('请先选择项目仓库');
         return;
       }
       loadingTree.value = true;
       try {
-        const res = await getArtifactoryTreeApi({ project: selectedProject.value });
-        if (res && res.children) {
-          treeData.value = buildTreeNodes(res.children);
-        } else {
-          treeData.value = [];
-        }
-        activeFile.value = null;
-        fileContent.value = '';
+        const res = await getArtifactoryTreeApi({ project });
+        if (project !== selectedProject.value) return;
+        treeData.value = buildTreeNodes(res?.children || []);
+        // 没有改动时同步成最新内容
+        if (activeFile.value && !isDirty.value) openFile(activeFile.value);
       } catch (err: any) {
+        if (project !== selectedProject.value) return;
         createMessage.error(`加载配置树失败: ${err?.message || err}`);
         treeData.value = [];
       } finally {
-        loadingTree.value = false;
+        if (project === selectedProject.value) loadingTree.value = false;
       }
+    };
+
+    const switchProject = (project: string) => {
+      closeFile();
+      treeData.value = [];
+      selectedProject.value = project;
+      return fetchTree();
+    };
+
+    const handleProjectChange = async (project: any) => {
+      if (await confirmLeave()) switchProject(project);
     };
 
     // 点击选中目录树中的节点
     const handleSelectNode = async (_selectedKeys: any, e: any) => {
       const node = e.node;
-      if (!node || node.isFolder) return;
+      if (!node || node.isFolder || node.path === activeFile.value?.path) return;
+      if (await confirmLeave()) openFile(node);
+    };
 
+    const openFile = async (node: any) => {
+      closeFile();
+      const id = fileRequestId;
+      const params = { project: selectedProject.value, path: node.path };
       activeFile.value = node;
-      activeFileDetail.value = null;
-      const ext = node.extension;
+      isBinary.value = ['jar', 'war', 'zip', 'tar', 'gz'].includes(node.extension);
 
       // 异步拉取丰富元数据信息 (Created, DeployedBy, Downloads, Checksums 等)
-      getArtifactoryFileInfoApi({
-        project: selectedProject.value,
-        path: node.path,
-      }).then((detail) => {
-        activeFileDetail.value = detail;
-      }).catch((err) => {
-        console.warn('拉取文件详细元数据失败', err);
-      });
+      getArtifactoryFileInfoApi(params)
+        .then((detail) => {
+          if (id === fileRequestId) activeFileDetail.value = detail;
+        })
+        .catch((err) => console.warn('拉取文件详细元数据失败', err));
 
-      // 判断是否为二进制包
-      if (['jar', 'war', 'zip', 'tar', 'gz'].includes(ext)) {
-        isBinary.value = true;
-        fileContent.value = '';
-      } else {
-        isBinary.value = false;
-        loadingContent.value = true;
-        try {
-          const content = await getArtifactoryContentApi({
-            project: selectedProject.value,
-            path: node.path,
-          });
-          fileContent.value = content || '';
-          originalContent.value = content || '';
-        } catch (err: any) {
-          createMessage.error(`读取文件内容失败: ${err?.message || err}`);
-        } finally {
-          loadingContent.value = false;
-        }
+      if (isBinary.value) return;
+      loadingContent.value = true;
+      try {
+        const content = await getArtifactoryContentApi(params);
+        if (id !== fileRequestId) return;
+        fileContent.value = originalContent.value = content || '';
+      } catch (err: any) {
+        if (id !== fileRequestId) return;
+        loadFailed.value = true;
+        createMessage.error(`读取文件内容失败: ${err?.message || err}`);
+      } finally {
+        if (id === fileRequestId) loadingContent.value = false;
       }
     };
 
     // 点击【保存修改】按钮，触发 Diff 对比检查
     const handleSaveFile = () => {
-      if (!activeFile.value || isBinary.value) return;
+      if (!activeFile.value || isBinary.value || loadingContent.value || loadFailed.value) return;
 
       if (originalContent.value === fileContent.value) {
         createMessage.info('配置文件内容未发生任何修改，无需保存！');
@@ -393,15 +434,18 @@ export default defineComponent({
     // 在 Diff 弹窗点击确认后真正提交保存
     const executeSaveFile = async () => {
       if (!activeFile.value) return;
+      const id = fileRequestId;
+      const { path, title } = activeFile.value;
+      const content = fileContent.value;
       savingFile.value = true;
       try {
         await saveArtifactoryContentApi({
           project: selectedProject.value,
-          path: activeFile.value.path,
-          content: fileContent.value,
+          path,
+          content,
         });
-        originalContent.value = fileContent.value;
-        createMessage.success(`配置文件 [${activeFile.value.title}] 修改并保存成功！`);
+        if (id === fileRequestId) originalContent.value = content;
+        createMessage.success(`配置文件 [${title}] 修改并保存成功！`);
       } catch (err: any) {
         createMessage.error(`保存失败: ${err?.message || err}`);
       } finally {
@@ -443,8 +487,7 @@ export default defineComponent({
           path: activeFile.value.path,
         });
         createMessage.success(`制品/文件 [${activeFile.value.title}] 已彻底删除！`);
-        activeFile.value = null;
-        fileContent.value = '';
+        closeFile();
         fetchTree();
       } catch (err: any) {
         createMessage.error(`删除失败: ${err?.message || err}`);
@@ -494,13 +537,13 @@ export default defineComponent({
             value: item.key,
           }));
           if (targetRepo) {
-            selectedProject.value = targetRepo;
-            fetchTree();
+            if (await confirmLeave()) switchProject(targetRepo);
           } else if (repoOptions.value.length > 0) {
             if (!selectedProject.value || !repoOptions.value.some((r) => r.value === selectedProject.value)) {
-              selectedProject.value = repoOptions.value[0].value;
+              switchProject(repoOptions.value[0].value);
+            } else {
+              fetchTree();
             }
-            fetchTree();
           }
         }
       } catch (err: any) {
@@ -525,8 +568,12 @@ export default defineComponent({
       isBinary,
       fileContent,
       loadingContent,
+      loadFailed,
+      isDirty,
       savingFile,
       editorExtensions,
+      openFile,
+      handleProjectChange,
       fetchRepos,
       fetchTree,
       handleSelectNode,

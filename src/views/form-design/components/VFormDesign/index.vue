@@ -98,7 +98,7 @@
 
   import { IVFormComponent, IFormConfig, PropsTabKey } from '../../typings/v-form-component';
   import { formItemsForEach, generateKey } from '../../utils';
-  import { cloneDeep } from 'lodash-es';
+  import { cloneDeep, uniqueId } from 'lodash-es';
   import { baseComponents, customComponents, layoutComponents } from '../../core/formItemConfig';
   import { useRefHistory, UseRefHistoryReturn } from '@vueuse/core';
   import { globalConfigState } from './config/formItemPropsConfig';
@@ -154,7 +154,7 @@
     const initItem = (item: any) => {
       if (!item) return;
       if (!item.key) {
-        item.key = item.field || (typeof uniqueId === 'function' ? uniqueId('key_') : `key_${Math.random().toString(36).slice(2, 9)}`);
+        item.key = item.field || `${uniqueId('key_')}_${Math.random().toString(36).slice(2, 9)}`;
       }
       item.colProps = item.colProps || { span: 24 };
       if (typeof item.colProps.span !== 'number') item.colProps.span = 24;
@@ -203,7 +203,7 @@
    */
   const handleSetSelectItem = (schema: IVFormComponent) => {
     if (schema && (schema.component || schema.field) && !schema.key) {
-      schema.key = schema.field || (typeof uniqueId === 'function' ? uniqueId('key_') : `key_${Math.random().toString(36).slice(2, 9)}`);
+      schema.key = schema.field || `${uniqueId('key_')}_${Math.random().toString(36).slice(2, 9)}`;
     }
     formConfig.value.currentItem = schema as any;
     handleChangePropsTabs(
@@ -457,6 +457,8 @@
   });
 
   // endregion
+
+  defineExpose({ formConfig, setFormConfig, handleClearFormItems });
 </script>
 
 <style lang="less" scoped>

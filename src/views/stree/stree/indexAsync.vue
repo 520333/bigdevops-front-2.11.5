@@ -467,7 +467,7 @@ export default defineComponent({
     const [registerModal, { openModal }] = useModal();
     const [registerInitModal, { openModal: openInitModal }] = useModal();
     const [registerDrawer, { openDrawer }] = useDrawer();
-    const { createMessage } = useMessage();
+    const { createMessage, createConfirm } = useMessage();
     const currentNode = ref<any>({});
     const thisNodePath = ref<string>('请选择一个节点');
 
@@ -668,20 +668,36 @@ export default defineComponent({
       });
     };
 
+    const findNode = (nodes: any[], id: number): any => {
+      for (const node of nodes || []) {
+        const found = node.id === id ? node : findNode(node.children, id);
+        if (found) return found;
+      }
+    };
+
     const onContextMenuClick = (treeKey, menuKey, id, level, children, isLeaf) => {
       if (menuKey == "1") { if (isLeaf) return createMessage.warning("不允许新增"); openDrawer(true, { level: level + 1, pid: id, title: treeKey }); }
       if (menuKey == "2") {
         if (children && children.length > 0) return createMessage.error("请先删除子节点");
-        deleteStreeNode(id).then(() => {
-          createMessage.success(`删除成功`);
-          if (currentNode.value.id === id) { currentNode.value = {}; thisNodePath.value = '请选择一个节点'; }
-          reload();
-        }).catch(() => createMessage.error(`删除失败`));
+        createConfirm({
+          iconType: 'warning',
+          title: '删除节点',
+          content: `确定删除节点「${treeKey}」吗？删除后无法恢复`,
+          okText: '删除',
+          okButtonProps: { danger: true },
+          onOk: async () => {
+            await deleteStreeNode(id);
+            createMessage.success('删除成功');
+            if (currentNode.value.id === id) { currentNode.value = {}; thisNodePath.value = '请选择一个节点'; }
+            reload();
+          },
+        });
       }
-      if (menuKey === '3') { openModal(true, { ...(currentNode.value.id === id ? currentNode.value : { id, title: treeKey, level }) }); }
+      // 要带上完整数据，否则保存时会清空负责人和描述
+      if (menuKey === '3') { openModal(true, { ...findNode(treeData.value, id) }); }
       if (menuKey === '4') {
         if (isLeaf) return createMessage.warning("叶子节点无法初始化标准架构，请选择父节点");
-        const nodeOpsAdmins = (currentNode.value.id === id ? currentNode.value.ops_admin_users : []) || [];
+        const nodeOpsAdmins = findNode(treeData.value, id)?.ops_admin_users || [];
         openInitModal(true, { id, title: treeKey, level, ops_admin_users: nodeOpsAdmins });
       }
     };

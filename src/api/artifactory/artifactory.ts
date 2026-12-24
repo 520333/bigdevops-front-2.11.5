@@ -91,7 +91,7 @@ export const getArtifactoryContentApi = (params: { project: string; path: string
 };
 
 export const saveArtifactoryContentApi = (data: { project: string; path: string; content: string }) => {
-  return defHttp.post<void>({ url: Api.Save, data });
+  return defHttp.post<void>({ url: Api.Save, data }, { formatDate: false }); // 默认会去掉首尾空白，文件内容要原样保存
 };
 
 export const deleteArtifactoryFileApi = (data: { project: string; path: string }) => {

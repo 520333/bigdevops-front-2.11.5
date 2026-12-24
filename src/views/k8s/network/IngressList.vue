@@ -199,16 +199,22 @@ spec:
     { title: '创建时间', dataIndex: 'createdAt', width: 160, customRender: ({ record }) => record.createdAt || '-' },
   ];
 
-  const [registerTable, { reload, getDataSource }] = useTable({
+  const [registerTable, { reload, getDataSource, setTableData }] = useTable({
     title: 'Ingress 7层应用路由列表',
-    api: async () => {
-      if (!selectedCluster.value) return { items: [], total: 0 };
+    api: async function load() {
+      const clusterName = selectedCluster.value;
+      const namespace = selectedNamespace.value;
+      // 等待期间切换过集群或命名空间时，改为加载新的，避免显示旧集群的数据
+      const isStale = () =>
+        clusterName !== selectedCluster.value || namespace !== selectedNamespace.value;
+      if (!clusterName) return { items: [], total: 0 };
       try {
         const res = await getK8sIngressList({
-          clusterName: selectedCluster.value,
-          namespace: selectedNamespace.value,
+          clusterName,
+          namespace,
           keyword: keyword.value,
         });
+        if (isStale()) return load();
         const list = (res?.items || []).map((item: any) => ({
           ...item,
           key: `${item.namespace}/${item.name}`,
@@ -216,6 +222,7 @@ spec:
         return { items: list, total: res?.total || 0 };
       } catch (e: any) {
         // Axios 响应拦截器已统一进行异常提示，此处捕获异常并返回空数据兜底
+        if (isStale()) return load();
         return { items: [], total: 0 };
       }
     },
@@ -288,6 +295,7 @@ spec:
     if (!clusterName) return;
     try {
       const res = await getK8sNamespaceList({ clusterName });
+      if (clusterName !== selectedCluster.value) return;
       const nsList = Array.isArray(res) ? res : res?.items || res?.result || [];
       namespaceOptions.value = [{ label: '全部命名空间', value: '' }, ...nsList.map((ns: string) => ({ label: ns, value: ns }))];
       selectedNamespace.value = '';
@@ -299,17 +307,17 @@ spec:
   }
 
   async function handleClusterChange(val: string) {
-    if (!val || val === selectedCluster.value) return;
-    selectedCluster.value = val;
+    // v-model 已经更新了选中值；先清空列表，避免对新集群误操作旧集群的资源
     checkedKeys.value = [];
+    setTableData([]);
     await loadNamespaceList(val);
+    if (val !== selectedCluster.value) return;
     await reload();
   }
 
-  async function handleNamespaceChange(val: string) {
-    if (val === selectedNamespace.value) return;
-    selectedNamespace.value = val;
+  async function handleNamespaceChange() {
     checkedKeys.value = [];
+    setTableData([]);
     await reload();
   }
 

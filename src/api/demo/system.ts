@@ -903,7 +903,7 @@ export const readK8sPodFileContent = (params?: any) =>
   defHttp.get({ url: Api.readK8sPodFileContent, params }, { errorMessageMode: 'none' });
 
 export const saveK8sPodFileContent = (data?: any) =>
-  defHttp.post({ url: Api.saveK8sPodFileContent, data }, { errorMessageMode: 'none' });
+  defHttp.post({ url: Api.saveK8sPodFileContent, data }, { errorMessageMode: 'none', formatDate: false });
 
 export const getK8sDeploymentList = (params?: any) =>
   defHttp.get({ url: Api.getK8sDeploymentList, params });

@@ -62,7 +62,8 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, nextTick, unref } from 'vue';
+import { defineComponent, ref, nextTick } from 'vue';
+import { cloneDeep } from 'lodash-es';
 import { Button, Input } from 'ant-design-vue';
 import VFormDesign from '@/views/form-design/components/VFormDesign/index.vue';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
@@ -115,11 +116,6 @@ export default defineComponent({
       },
     });
 
-    // --- 辅助函数：通过 Vue 底层实例强行获取未导出的 setup 状态 ---
-    const getDesignerState = () => {
-      return formDesignRef.value?.$?.setupState || {};
-    };
-
     // --- 1. 新增操作 ---
     function handleCreate() {
       isUpdate.value = false;
@@ -132,43 +128,31 @@ export default defineComponent({
       showFormDesignIf.value = true;
 
       // 新增时清空画板
-      nextTick(() => {
-        const state = getDesignerState();
-        if (typeof state.handleClearFormItems === 'function') {
-          state.handleClearFormItems();
-
-        }
-      });
+      nextTick(() => formDesignRef.value?.handleClearFormItems());
     }
 
     // --- 2. 编辑操作 (数据回显) ---
     function handleEdit(record: Recordable) {
+      let config: any;
+      try {
+        const { formConfig } = record;
+        config = typeof formConfig === 'string' ? JSON.parse(formConfig || '{}') : formConfig;
+      } catch (error) {
+        console.error('解析表单配置失败', error);
+        // 不能打开空画布，否则一保存就会覆盖原来的表单
+        createMessage.error('表单内容已损坏，无法编辑');
+        return;
+      }
+
       isUpdate.value = true;
       currentRecord.value = record;
-
       formName.value = record.name || '';
       nameError.value = false;
 
       showTableIf.value = false;
       showFormDesignIf.value = true;
 
-      nextTick(() => {
-        if (record.formConfig) {
-          try {
-            const configData = typeof record.formConfig === 'string'
-              ? JSON.parse(record.formConfig)
-              : record.formConfig;
-
-            const state = getDesignerState();
-            // 直接调用子组件内部的 setFormConfig
-            if (typeof state.setFormConfig === 'function') {
-              state.setFormConfig(configData);
-            }
-          } catch (error) {
-            console.error('解析表单配置失败', error);
-          }
-        }
-      });
+      nextTick(() => formDesignRef.value?.setFormConfig(cloneDeep(config || {})));
     }
 
     // --- 3. 保存操作 (调用 API) ---
@@ -179,18 +163,16 @@ export default defineComponent({
         return;
       }
 
-      const state = getDesignerState();
-
-      // 直接读取子组件内部的 formConfig 变量
-      let result = {};
-      if (state.formConfig) {
-        result = unref(state.formConfig);
+      const formConfig = formDesignRef.value?.formConfig;
+      if (!formConfig) {
+        createMessage.error('没有读取到表单内容，请刷新页面后重试');
+        return;
       }
 
       const payload = {
         ...(currentRecord.value || {}),
         name: formName.value.trim(),
-        formConfig: JSON.stringify(result),
+        formConfig: JSON.stringify(formConfig),
       };
 
       try {
@@ -204,8 +186,8 @@ export default defineComponent({
           createMessage.success('表单创建成功');
         }
 
+        // 返回后表格会重新加载
         handleBack();
-        reload();
       } catch (error: any) {
         console.error(error);
         if (error?.message?.includes('Duplicate entry') || error?.message?.includes('1062')) {

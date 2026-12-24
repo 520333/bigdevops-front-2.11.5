@@ -15,7 +15,7 @@
             v-model:value="selectedContainer"
             style="width: 200px"
             :options="containerOptions"
-            @change="loadFileList(currentPath)"
+            @change="handleContainerChange"
           />
         </div>
 
@@ -143,19 +143,26 @@
     <!-- 🚀 在线文本文件编辑弹窗 -->
     <a-modal
       v-model:open="editorVisible"
-      :title="`在线编辑容器文件: ${editingFilePath}`"
+      :title="`${editorReadonly ? '查看' : '编辑'}容器文件: ${editingFilePath}`"
       width="65%"
       :confirmLoading="editorSaving"
+      :footer="editorReadonly ? null : undefined"
+      okText="保存"
       @ok="handleSaveFileContent"
     >
-      <div class="mb-2 text-xs text-gray-500">
-        已加载前 500KB 文件文本内容，修改后点击确定将直接保存写入容器文件系统。
-      </div>
+      <a-alert
+        v-if="editorReadonly"
+        class="!mb-2"
+        type="warning"
+        show-icon
+        :message="`${editorReadonly}，只能查看。需要修改时，请下载后编辑再上传`"
+      />
       <div class="border rounded bg-gray-900 overflow-hidden">
         <Codemirror
           v-model="editingContent"
           :style="{ height: '480px' }"
           :extensions="extensions"
+          :disabled="!!editorReadonly"
         />
       </div>
     </a-modal>
@@ -165,6 +172,7 @@
 <script lang="ts" setup>
   import { ref, watch, computed } from 'vue';
   import {
+    Alert as AAlert,
     Modal as AModal,
     Select as ASelect,
     Input as AInput,
@@ -214,6 +222,10 @@
   const editorSaving = ref(false);
   const editingFilePath = ref('');
   const editingContent = ref('');
+  /** 不能编辑的原因，空表示可以编辑 */
+  const editorReadonly = ref('');
+  const MAX_EDIT_BYTES = 512 * 1024;
+  let listRequestId = 0;
 
   const containerOptions = computed(() =>
     (props.containers || []).map((c) => ({ label: c, value: c })),
@@ -248,16 +260,21 @@
         } else {
           selectedContainer.value = '';
         }
-        currentPath.value = '/';
-        inputPath.value = '/';
         loadFileList('/');
       }
     },
   );
 
+  function handleContainerChange() {
+    loadFileList(currentPath.value);
+  }
+
   async function loadFileList(targetPath: string) {
     if (!props.clusterName || !props.namespace || !props.podName) return;
+    const id = ++listRequestId;
     loading.value = true;
+    // 先清空，避免加载失败时留下别的 Pod 或目录的文件，造成误删
+    fileList.value = [];
     try {
       let cleanPath = targetPath.trim() || '/';
       if (!cleanPath.startsWith('/')) cleanPath = '/' + cleanPath;
@@ -279,12 +296,13 @@
         path: reqPath,
       });
 
-      fileList.value = res?.items || [];
+      if (id === listRequestId) fileList.value = res?.items || [];
     } catch (e: any) {
+      if (id !== listRequestId) return;
       console.error(e);
       createMessage.error(e.message || e);
     } finally {
-      loading.value = false;
+      if (id === listRequestId) loading.value = false;
     }
   }
 
@@ -334,6 +352,16 @@
       createMessage.destroy('read_file');
       editingFilePath.value = record.path;
       editingContent.value = res?.content || '';
+      // 没有加载完整的文件不能保存，否则后面的内容会丢失
+      const tooLarge =
+        res?.truncated ||
+        record.size > MAX_EDIT_BYTES ||
+        new Blob([editingContent.value]).size >= MAX_EDIT_BYTES;
+      editorReadonly.value = tooLarge
+        ? '文件超过 512 KB，只加载了前面一部分'
+        : res?.binary
+          ? '文件不是 UTF-8 文本'
+          : '';
       editorVisible.value = true;
     } catch (e: any) {
       console.error(e);
@@ -342,6 +370,7 @@
   }
 
   async function handleSaveFileContent() {
+    if (editorReadonly.value) return;
     editorSaving.value = true;
     try {
       await saveK8sPodFileContent({
