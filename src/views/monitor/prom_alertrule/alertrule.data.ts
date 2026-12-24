@@ -232,6 +232,7 @@ export const formSchema: FormSchema[] = [
     component: 'ApiSelect',
     componentProps: {
       api: getMonitorPromScrapePoolList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'id',
       resultField: 'items',
@@ -255,6 +256,7 @@ export const formSchema: FormSchema[] = [
     defaultValue: [],
     componentProps: {
       api: getMonitorAlertManagerSendGroupList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'id',
       resultField: 'items',

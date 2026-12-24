@@ -48,6 +48,7 @@ enum Api {
   getApiListAll = "/api/system/getApiListAll",
   createApi = "/api/system/createApi",
   updateApi = "/api/system/updateApi",
+  deleteApi = "/api/system/deleteApi",
   getAuditLogList = "/api/system/getAuditLogList",
   getLoginLogList = "/api/system/getLoginLogList",
   getOnlineUserList = "/api/system/getOnlineUserList",
@@ -684,9 +685,8 @@ export const getMonitorOndutyGroupOne = (id: string | number) =>
   defHttp.get({ url: `${Api.getMonitorOndutyGroupOne}/${id}` });
 
 
-export const createMonitorOndutyChange = (params: any) => {
+export const createMonitorOndutyChange = (params: any) =>
   defHttp.post({ url: Api.createMonitorOndutyChange, params });
-};
 
 export const setMonitorOndutyStatus = (id: number, enable: number) =>
   defHttp.post({ url: Api.setMonitorOndutyStatus, params: { id, enable } });
@@ -821,7 +821,12 @@ export const getClusterForSelect = () =>
 export const scheduleEnableSwitchK8sNodesOne = (data: { clusterName: string; nodeNames: string[]; targetEnable?: boolean }) =>
   defHttp.post({ url: Api.scheduleEnableSwitchK8sNodesOne, data });
 
-export const labelK8sNodes = (data: { clusterName: string; nodeNames: string[]; labels: string[] }) =>
+export const labelK8sNodes = (data: {
+  clusterName: string;
+  nodeNames: string[];
+  labels: string[];
+  removeLabels?: string[];
+}) =>
   defHttp.post({ url: Api.labelK8sNodes, data });
 
 export const taintK8sNodes = (data: {

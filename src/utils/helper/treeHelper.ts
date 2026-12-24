@@ -148,6 +148,22 @@ export function filter<T = any>(
   return listFilter(tree);
 }
 
+/**
+ * 按关键字搜索树：节点匹配时保留它下面的全部内容，子节点匹配时保留上级
+ */
+export function searchTree<T = any>(
+  tree: T[],
+  match: (n: T) => boolean,
+  keep: (n: T) => boolean = () => true,
+): T[] {
+  return (tree || []).flatMap((node: any) => {
+    const matched = match(node);
+    const children = searchTree(node.children, matched ? () => true : match, keep);
+    if (!children.length && !(matched && keep(node))) return [];
+    return [{ ...node, children: children.length ? children : undefined }];
+  }) as T[];
+}
+
 export function forEach<T = any>(
   tree: T[],
   func: (n: T) => any,

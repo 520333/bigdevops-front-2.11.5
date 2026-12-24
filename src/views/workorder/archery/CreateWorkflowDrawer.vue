@@ -261,7 +261,7 @@ const formModel = reactive({
   dbName: undefined as string | undefined,
   workflowName: '',
   demandUrl: '',
-  isBackup: false,
+  isBackup: true,
   sqlContent: '',
 });
 

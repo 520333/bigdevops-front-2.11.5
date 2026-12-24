@@ -35,8 +35,8 @@ export const columns: BasicColumn[] = [
       }
       return h(Switch, {
         checked: record.status === '1',
-        checkedChildren: '停用',
-        unCheckedChildren: '启用',
+        checkedChildren: '启用',
+        unCheckedChildren: '停用',
         loading: record.pendingStatus,
         onChange(checked: boolean | string | number) {
           record.pendingStatus = true;

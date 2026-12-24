@@ -349,6 +349,7 @@ export function getJobFormSchema(callbacks?: JobFormCallbacks): FormSchema[] {
       colProps: { span: 8 },
       componentProps: ({ formModel }) => ({
         api: getCodeGitServerList,
+        params: { page: 1, pageSize: 1000 },
         resultField: 'items',
         labelField: 'name',
         valueField: 'id',

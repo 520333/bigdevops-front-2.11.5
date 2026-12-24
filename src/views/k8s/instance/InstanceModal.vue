@@ -45,12 +45,13 @@
     try {
       const values = await validate();
       setModalProps({ confirmLoading: true });
-      if (unref(isUpdate)) {
-        await updateK8sInstance(values);
-        createMessage.success('更新实例成功，已更新集群 Deployment');
+      const res: any = unref(isUpdate)
+        ? await updateK8sInstance(values)
+        : await createK8sInstance(values);
+      if (res?.deployError) {
+        createMessage.warning(`实例已保存，但部署到集群失败：${res.deployError}`, 8);
       } else {
-        await createK8sInstance(values);
-        createMessage.success('创建实例成功，已部署至集群');
+        createMessage.success(unref(isUpdate) ? '实例已更新并部署' : '实例已创建并部署');
       }
       closeModal();
       emit('success');

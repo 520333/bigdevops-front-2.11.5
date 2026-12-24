@@ -11,6 +11,7 @@ export const searchFormSchema: FormSchema[] = [
     componentProps: ({ formActionType }) => {
       return {
         api: getCodeGitServerList,
+        params: { page: 1, pageSize: 1000 },
         labelField: 'name',
         valueField: 'id',
         resultField: 'items',
@@ -58,6 +59,7 @@ export const formSchema: FormSchema[] = [
     required: true,
     componentProps: {
       api: getCodeGitServerList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'id',
       resultField: 'items',

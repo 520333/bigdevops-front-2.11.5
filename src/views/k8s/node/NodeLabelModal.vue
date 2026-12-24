@@ -32,7 +32,7 @@
         <div v-for="(item, index) in labelItems" :key="index" class="flex items-center space-x-2">
           <a-input v-model:value="item.key" placeholder="标签键 Key (如: devops.com/env)" class="flex-1" />
           <span class="font-bold">=</span>
-          <a-input v-model:value="item.value" placeholder="标签值 Value (清空代表删除该标签)" class="flex-1" />
+          <a-input v-model:value="item.value" placeholder="标签值 Value (可以为空)" class="flex-1" />
           <a-button type="text" danger size="small" title="移除此项" @click="handleRemoveLabel(index)">
             <template #icon><DeleteOutlined /></template>
           </a-button>
@@ -113,12 +113,8 @@
       }
     }
 
-    // 检查原始 key 列表中哪些 key 被修改或删除了，显式补充 "oldKey=" 供后端执行 delete
-    for (const oldKey of originalKeys.value) {
-      if (!currentKeysSet.has(oldKey)) {
-        validLabels.push(`${oldKey}=`);
-      }
-    }
+    // 改名或移除的标签要单独告诉后端删除
+    const removeLabels = originalKeys.value.filter((key) => !currentKeysSet.has(key));
 
     try {
       setModalProps({ confirmLoading: true });
@@ -126,6 +122,7 @@
         clusterName: clusterName.value,
         nodeNames: targetNodeNames.value,
         labels: validLabels,
+        removeLabels,
       });
       createMessage.success(isBatch.value ? '批量修改节点标签成功' : '节点标签修改成功');
       closeModal();

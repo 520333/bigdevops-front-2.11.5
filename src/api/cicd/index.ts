@@ -133,6 +133,7 @@ export const stopJenkinsBuild = (data: {
   folder?: string;
   projectName?: string;
   buildNumber?: number;
+  queueId?: number;
 }) => defHttp.post({ url: Api.stopJenkinsBuild, data });
 
 // 增量获取绚彩的极客编译与投运进程监控日记
@@ -142,6 +143,7 @@ export const getJenkinsBuildLogs = (params: {
   folder?: string;
   projectName?: string;
   buildNumber: number;
+  queueId?: number;
   offset: number;
 }) => defHttp.get({ url: Api.getJenkinsBuildLogs, params });
 

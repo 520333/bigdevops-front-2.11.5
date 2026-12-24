@@ -2,7 +2,12 @@
   <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" :width="1000" okText="发起构建部署"
     @ok="handleSubmit">
     <div class="px-2 py-1">
-      <BasicForm @register="registerForm">
+      <Alert v-if="loadError" type="error" show-icon class="mb-3" message="构建参数加载失败，暂时不能发起构建" :description="loadError">
+        <template #action>
+          <Button size="small" @click="loadParams">重试</Button>
+        </template>
+      </Alert>
+      <BasicForm v-show="!loadError" @register="registerForm">
         <template #customParamsSlot>
           <div class="w-full mt-2 pt-3 border-t border-gray-200 dark:border-gray-800">
             <div class="flex items-center justify-between mb-2">
@@ -33,7 +38,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from 'vue';
-import { Input } from 'ant-design-vue';
+import { Alert, Input } from 'ant-design-vue';
 import { BasicModal, useModalInner } from '@/components/Modal';
 import { BasicForm, useForm } from '@/components/Form';
 import { Button } from '@/components/Button';
@@ -49,6 +54,8 @@ const instanceId = ref<number | null>(null);
 const currentRecord = ref<any>(null);
 const customParamList = ref<Array<{ key: string; value: string }>>([]);
 const jobDisplayName = ref<string>('');
+const loadError = ref<string>('');
+let loadSeq = 0;
 
 const getTitle = computed(() => {
   return jobDisplayName.value
@@ -74,19 +81,26 @@ const [registerForm, { validate, setFieldsValue, resetFields, resetSchema }] = u
 const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
   resetFields();
   customParamList.value = [];
-  setModalProps({ confirmLoading: false, loading: true });
-
   instanceId.value = data?.instanceId || null;
   currentRecord.value = data?.record || null;
 
-  const rawName = data?.record?.name || data?.record?.jobName || '';
+  await loadParams();
+});
+
+// 参数没加载出来就发起构建，Jenkins 会用默认分支和默认环境，所以失败时不允许提交
+async function loadParams() {
+  const seq = ++loadSeq;
+  const record = currentRecord.value;
+  const rawName = record?.name || record?.jobName || '';
   const shortJobName = rawName.includes('/') ? rawName.split('/').pop()! : rawName;
   const folder =
-    data?.record?.folder ||
-    data?.record?.projectName ||
+    record?.folder ||
+    record?.projectName ||
     (rawName.includes('/') ? rawName.split('/')[0] : '');
 
   jobDisplayName.value = shortJobName;
+  loadError.value = '';
+  setModalProps({ confirmLoading: false, loading: true, okButtonProps: { disabled: true } });
 
   try {
     const res: any = await getJenkinsJobParameters({
@@ -96,6 +110,7 @@ const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data
       projectName: folder,
     });
 
+    if (seq !== loadSeq) return;
     const params = Array.isArray(res) ? res : res?.result || res?.parameters || res?.data || [];
 
     if (params.length > 0) {
@@ -105,12 +120,14 @@ const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data
       await resetSchema([customParamsSchemaItem]);
     }
   } catch (err: any) {
-    console.warn('获取 Jenkins Job 构建参数失败:', err);
-    await resetSchema([customParamsSchemaItem]);
+    if (seq !== loadSeq) return;
+    loadError.value = err?.message || '请检查 Jenkins 是否可以访问';
   } finally {
-    setModalProps({ loading: false });
+    if (seq === loadSeq) {
+      setModalProps({ loading: false, okButtonProps: { disabled: !!loadError.value } });
+    }
   }
-});
+}
 
 async function handleSubmit() {
   try {

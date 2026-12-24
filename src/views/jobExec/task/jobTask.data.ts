@@ -157,8 +157,7 @@ export const rightFormSchema: FormSchema[] = [
       options: [
         { label: 'Shell', value: 'shell' },
         { label: 'Python', value: 'python' },
-        { label: 'ansible', value: 'yaml' },
-        { label: 'json', value: 'javascript' },
+        { label: 'ansible', value: 'ansible' },
       ],
     },
     required: true,

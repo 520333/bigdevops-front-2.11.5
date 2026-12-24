@@ -114,7 +114,17 @@
 
       const [registerTable, { reload }] = useTable({
         title: '角色列表',
-        api: getRoleListByPage,
+        // 角色数量不多，接口一次返回全部，搜索在页面上完成
+        api: async ({ roleName, status }: any = {}) => {
+          const keyword = (roleName || '').trim().toLowerCase();
+          const list: any = await getRoleListByPage();
+          return (list || []).filter(
+            (item: any) =>
+              (!status || item.status === status) &&
+              (!keyword ||
+                `${item.roleName} ${item.roleValue}`.toLowerCase().includes(keyword)),
+          );
+        },
         columns,
         formConfig: {
           labelWidth: 120,

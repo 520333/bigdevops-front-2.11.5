@@ -17,7 +17,7 @@
           </span>
 
           <!-- 历史构建选择下拉框 -->
-          <a-select v-model:value="buildNumber" size="small" style="min-width: 170px; max-width: 260px"
+          <a-select :value="buildNumber || undefined" size="small" style="min-width: 170px; max-width: 260px"
             :loading="historyLoading" placeholder="历史构建期数" @change="handleBuildNumberChange">
             <a-select-option v-for="item in historyList" :key="item.buildNumber" :value="item.buildNumber">
               <div class="flex items-center justify-between gap-2 text-xs font-mono">
@@ -39,7 +39,7 @@
           </a-select>
 
           <!-- 当前构建状态 Tag -->
-          <Tag v-if="isRunning" color="processing">BUILDING</Tag>
+          <Tag v-if="isRunning" color="processing">{{ queueId ? '排队中' : 'BUILDING' }}</Tag>
           <Tag v-else-if="buildResult === 'SUCCESS'" color="success">SUCCESS</Tag>
           <Tag v-else-if="buildResult === 'FAILURE'" color="error">FAILURE</Tag>
           <Tag v-else-if="buildResult === 'ABORTED'" color="warning">ABORTED</Tag>
@@ -348,7 +348,7 @@ function formatDuration(ms: number) {
 }
 
 async function fetchStages() {
-  if (!instanceId.value || !jobName.value) return;
+  if (!instanceId.value || !jobName.value || queueId.value) return;
   try {
     const res: any = await getJenkinsJobStageView({
       instanceId: instanceId.value,
@@ -363,6 +363,9 @@ async function fetchStages() {
   }
 }
 const buildNumber = ref<number>(0);
+// 刚触发、还在排队时只有排队号，没有构建号
+const queueId = ref<number>(0);
+let queueTipShown = false;
 const isRunning = ref<boolean>(false);
 const canceling = ref<boolean>(false);
 const buildResult = ref<string>('');
@@ -534,7 +537,8 @@ async function fetchBuildHistory() {
       limit: 25,
     });
     historyList.value = res?.items || [];
-    if ((!buildNumber.value || buildNumber.value <= 0) && historyList.value.length > 0) {
+    // 排队时不能选中上一次构建，否则会把旧日志当成这次的
+    if (!queueId.value && !(buildNumber.value > 0) && historyList.value.length > 0) {
       buildNumber.value = historyList.value[0].buildNumber;
     }
     updateCurrentBuildMeta();
@@ -546,6 +550,7 @@ async function fetchBuildHistory() {
 }
 
 function handleBuildNumberChange(val: number) {
+  queueId.value = 0;
   buildNumber.value = val;
   updateCurrentBuildMeta();
   fetchStages();
@@ -580,6 +585,8 @@ const [registerDrawer] = useDrawerInner(async (data) => {
   folder.value = data.folder || (rawJobName.includes('/') ? rawJobName.split('/')[0] : '');
   projectName.value = data.projectName || folder.value;
   buildNumber.value = data.buildNumber || 0;
+  queueId.value = 0;
+  queueTipShown = false;
   isRunning.value = false;
   canceling.value = false;
   buildResult.value = '';
@@ -589,7 +596,7 @@ const [registerDrawer] = useDrawerInner(async (data) => {
   currentBuildParams.value = [];
   currentBuildTriggerUser.value = '';
   stageList.value = [];
-  fetchStages();
+  if (!data.triggerBuild) fetchStages();
   stopTimer();
   stopSpinnerAnimation();
 
@@ -608,6 +615,7 @@ const [registerDrawer] = useDrawerInner(async (data) => {
         createUserName: data.createUserName || '',
       });
       buildNumber.value = triggerRes.buildNumber || 0;
+      queueId.value = buildNumber.value > 0 ? 0 : triggerRes.queueId || 0;
       createMessage.success('Jenkins 构建流程调度成功！');
     } catch (err: any) {
       const errMsg = err?.message || String(err);
@@ -631,6 +639,7 @@ const [registerDrawer] = useDrawerInner(async (data) => {
 async function fetchLogs(reset = false) {
   if (reset) {
     logOffset.value = 0;
+    queueTipShown = false;
     stopSpinnerAnimation();
     if (term) {
       term.clear();
@@ -644,13 +653,20 @@ async function fetchLogs(reset = false) {
       folder: folder.value,
       projectName: projectName.value,
       buildNumber: buildNumber.value,
+      queueId: queueId.value || undefined,
       offset: logOffset.value,
     });
 
     if (res) {
+      const wasQueued = queueId.value > 0;
+      if (wasQueued && !res.buildNumber) {
+        showQueueState(res);
+        return;
+      }
       if (res.buildNumber && (!buildNumber.value || buildNumber.value <= 0)) {
         buildNumber.value = res.buildNumber;
-        updateCurrentBuildMeta();
+        queueId.value = 0;
+        wasQueued ? fetchBuildHistory() : updateCurrentBuildMeta();
         fetchStages();
       }
       if (res.content && term) {
@@ -659,7 +675,7 @@ async function fetchLogs(reset = false) {
       }
       logOffset.value = res.offset || 0;
 
-      const finishedStatuses = ['SUCCESS', 'FAILURE', 'ABORTED', 'UNSTABLE', 'CANCELLED'];
+      const finishedStatuses = ['SUCCESS', 'FAILURE', 'ABORTED', 'UNSTABLE', 'CANCELLED', 'NOT_BUILT'];
       if (res.result && finishedStatuses.includes(String(res.result).toUpperCase())) {
         const wasRunning = isRunning.value;
         isRunning.value = false;
@@ -702,6 +718,24 @@ async function fetchLogs(reset = false) {
   }
 }
 
+// 还没有构建号：显示排队中，或者排队时被取消
+function showQueueState(res: any) {
+  isRunning.value = !!res.isRunning;
+  buildResult.value = isRunning.value ? '' : 'NOT_BUILT';
+  removeSpinner();
+  if (res.content && !queueTipShown) {
+    term?.write(res.content);
+    queueTipShown = isRunning.value;
+  }
+  if (isRunning.value) {
+    if (!spinnerInterval) startSpinnerAnimation();
+  } else {
+    stopTimer();
+    stopSpinnerAnimation();
+    emit('success');
+  }
+}
+
 async function handleStopBuild() {
   if (!instanceId.value || !jobName.value) return;
   canceling.value = true;
@@ -712,6 +746,7 @@ async function handleStopBuild() {
       folder: folder.value,
       projectName: projectName.value,
       buildNumber: buildNumber.value,
+      queueId: queueId.value || undefined,
     });
     createMessage.success('已发送取消构建指令！');
     fetchLogs(true);

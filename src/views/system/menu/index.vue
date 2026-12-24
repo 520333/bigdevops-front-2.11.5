@@ -30,7 +30,7 @@
   </div>
 </template>
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, nextTick } from 'vue';
 
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { deleteMenu, getMenuList } from '@/api/demo/system';
@@ -40,15 +40,29 @@ import MenuDrawer from './MenuDrawer.vue';
 
 import { columns, searchFormSchema } from './menu.data';
 import { useMessage } from '@/hooks/web/useMessage';
+import { searchTree } from '@/utils/helper/treeHelper';
 
 export default defineComponent({
   name: 'MenuManagement',
   components: { BasicTable, MenuDrawer, TableAction },
   setup() {
     const [registerDrawer, { openDrawer }] = useDrawer();
-    const [registerTable, { reload }] = useTable({
+    let searching = false;
+    const [registerTable, { reload, expandAll, collapseAll }] = useTable({
       title: '菜单列表',
-      api: getMenuList,
+      // 接口一次返回整棵树，搜索在页面上完成
+      api: async ({ name, status }: any = {}) => {
+        const keyword = (name || '').trim().toLowerCase();
+        searching = !!(keyword || status);
+        const list: any = await getMenuList();
+        if (!searching) return list;
+        return searchTree(
+            list || [],
+            (item: any) =>
+              `${item.title} ${item.name} ${item.path}`.toLowerCase().includes(keyword),
+            (item: any) => !status || String(item.status) === status,
+          );
+      },
       columns,
       formConfig: {
         labelWidth: 120,
@@ -100,8 +114,8 @@ export default defineComponent({
     }
 
     function onFetchSuccess() {
-      // 演示默认展开所有表项
-      // nextTick(expandAll);
+      // 搜索结果可能在下级，直接展开
+      nextTick(searching ? expandAll : collapseAll);
     }
 
     return {

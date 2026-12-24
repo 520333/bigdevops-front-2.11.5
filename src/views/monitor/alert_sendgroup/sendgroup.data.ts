@@ -171,6 +171,7 @@ export const formSchema: FormSchema[] = [
     defaultValue: [],
     componentProps: {
       api: getMonitorAlertManagerPoolList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'id',
       resultField: 'items',
@@ -233,6 +234,7 @@ export const formSchema: FormSchema[] = [
     defaultValue: [],
     componentProps: {
       api: getMonitorOndutyGroupList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'id',
       resultField: 'items',

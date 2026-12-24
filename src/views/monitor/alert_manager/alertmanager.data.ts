@@ -169,6 +169,7 @@ export const formSchema: FormSchema[] = [
     colProps: { span: 24 },
     componentProps: {
       api: getMonitorAlertManagerSendGroupList,
+      params: { page: 1, pageSize: 1000 },
       labelField: 'name',
       valueField: 'name',
       resultField: 'items',
@@ -224,7 +225,7 @@ export const formSchema: FormSchema[] = [
     colProps: { span: 24 },
     componentProps: {
       api: async (params: any) => {
-        const res = await getResourceEcsList(params);
+        const res = await getResourceEcsList({ page: 1, pageSize: 1000, ...params });
         if (res && res.items) {
           res.items.forEach((item: any) => {
             const ip = item.PrivateIpAddress?.[0] || '无私网IP';

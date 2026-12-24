@@ -42,15 +42,26 @@ import ApiDrawer from './ApiDrawer.vue';
 
 import { columns, searchFormSchema } from './api.data';
 import { useMessage } from '@/hooks/web/useMessage';
+import { searchTree } from '@/utils/helper/treeHelper';
 
 export default defineComponent({
   name: 'ApiManagement',
   components: { BasicTable, ApiDrawer, TableAction },
   setup() {
     const [registerDrawer, { openDrawer }] = useDrawer();
-    const [registerTable, { reload, expandAll }] = useTable({
+    let searching = false;
+    const [registerTable, { reload, expandAll, collapseAll }] = useTable({
       title: '接口列表',
-      api: getApiList,
+      // 接口一次返回整棵树，搜索在页面上完成
+      api: async ({ name }: any = {}) => {
+        const keyword = (name || '').trim().toLowerCase();
+        searching = !!keyword;
+        const list: any = await getApiList();
+        if (!searching) return list;
+        return searchTree(list || [], (item: any) =>
+            `${item.title} ${item.path}`.toLowerCase().includes(keyword),
+          );
+      },
       rowKey: 'id',
       columns,
       formConfig: {
@@ -103,8 +114,8 @@ export default defineComponent({
     }
 
     function onFetchSuccess() {
-      // 演示默认展开所有表项
-      // nextTick(expandAll);
+      // 搜索结果可能在下级，直接展开
+      nextTick(searching ? expandAll : collapseAll);
     }
 
     return {
