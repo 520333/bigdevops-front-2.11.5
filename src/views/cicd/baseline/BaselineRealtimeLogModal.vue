@@ -171,6 +171,8 @@ const k8sPodLoading = ref(false);
 const k8sServiceKeyword = ref('');
 
 let ws: WebSocket | null = null;
+// 当前服务，后端按它校验查看权限
+let currentJob = { instanceId: '', jobName: '', folder: '' };
 
 const tailOptions = [
   { label: '100 行', value: '100' },
@@ -276,6 +278,11 @@ function handleSearchPrev() {
  */
 async function open(record: any, instanceId?: number) {
   currentRecord.value = record || {};
+  currentJob = {
+    instanceId: String(instanceId || record?.instanceId || ''),
+    jobName: record?.name || record?.jobName || '',
+    folder: record?.folder || record?.projectName || '',
+  };
   visible.value = true;
   loading.value = true;
   logContent.value = '';
@@ -493,6 +500,7 @@ function connectLogStream() {
       runtimeType: runtimeType.value,
       tailLines: tailLines.value,
       token: getToken() || '',
+      ...currentJob,
     });
 
     if (runtimeType.value === 'bin' || runtimeType.value === 'docker') {

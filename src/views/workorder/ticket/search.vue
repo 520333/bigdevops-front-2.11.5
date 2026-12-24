@@ -59,6 +59,8 @@
                 label: '删除', 
                 icon: 'ant-design:delete-outlined', 
                 color: 'error', 
+                // 只有提交人和超级管理员可以删除
+                ifShow: record.canDelete !== false,
                 popConfirm: { title: '是否确认删除', confirm: handleDelete.bind(null, record) } 
               }
             ]"
@@ -207,6 +209,7 @@
       reload(); 
     } catch (error) {
       console.error('审批失败:', error);
+      reload(); // 可能已被别人处理，刷新成最新状态
     }
   }
 
