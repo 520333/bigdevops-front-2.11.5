@@ -19,97 +19,10 @@
         <div class="hidden min-h-full pl-4 mr-4 xl:flex xl:flex-col xl:w-6/12">
           <AppLogo class="-enter-x" />
           <div class="my-auto">
-            <!-- 顶部徽章 -->
-            <div
-              class="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-full text-xs font-semibold tracking-wide border border-sky-400/30 bg-sky-500/10 text-sky-400 -enter-x">
-              <span>BigDevOps Cloud-Native Platform v1.0</span>
-            </div>
-
-            <!-- 主标题 -->
-            <div class="font-bold text-3xl xl:text-4xl text-white dark:text-white -enter-x mb-2 leading-tight">
-              下一代企业级<br />
-              <span class="text-gradient">智能云原生运维交付平台</span>
-            </div>
-
-            <!-- 描述 -->
-            <div class="text-sm font-normal text-white/80 dark:text-gray-400 -enter-x mb-6 max-w-lg leading-relaxed">
-              融合多云 Kubernetes 编排、GitOps 自动化交付流水线、Prometheus 全链路可观测与 AIOps 智能异常根因诊断。
-            </div>
-
-            <!-- 核心能力卡片四矩阵 (紧凑适配) -->
-            <div class="grid grid-cols-2 gap-3 mb-6 -enter-x max-w-lg">
-              <div class="feature-card">
-                <div class="feature-icon cyan">
-                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-                  </svg>
-                </div>
-                <div class="feature-text">
-                  <div class="title">Kubernetes 多集群</div>
-                  <div class="desc">多云纳管与微服务治理</div>
-                </div>
-              </div>
-
-              <div class="feature-card">
-                <div class="feature-icon blue">
-                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                </div>
-                <div class="feature-text">
-                  <div class="title">CI/CD 自动化交付</div>
-                  <div class="desc">合规扫描与灰度发布</div>
-                </div>
-              </div>
-
-              <div class="feature-card">
-                <div class="feature-icon purple">
-                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                  </svg>
-                </div>
-                <div class="feature-text">
-                  <div class="title">AIOps 智能可观测</div>
-                  <div class="desc">告警时序降噪与根因分析</div>
-                </div>
-              </div>
-
-              <div class="feature-card">
-                <div class="feature-icon emerald">
-                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                    <line x1="8" y1="21" x2="16" y2="21" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                  </svg>
-                </div>
-                <div class="feature-text">
-                  <div class="title">CMDB 与审计中心</div>
-                  <div class="desc">资产拓扑与会话录屏审计</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 平台真实数据，获取不到时不显示 -->
-            <div v-if="telemetry"
-              class="telemetry-box flex items-center justify-between p-3 rounded-lg border max-w-lg -enter-x">
-              <div class="telemetry-col">
-                <div class="label">纳管集群</div>
-                <div class="val text-cyan-400">{{ telemetry.clusters.toLocaleString() }} <small>Clusters</small></div>
-              </div>
-              <div class="telemetry-col">
-                <div class="label">运行容器</div>
-                <div class="val text-blue-400">{{ telemetry.pods.toLocaleString() }} <small>Pods</small></div>
-              </div>
-              <div class="telemetry-col">
-                <div class="label">流水线构建</div>
-                <div class="val text-purple-400">{{ telemetry.pipelineRuns.toLocaleString() }} <small>Runs</small></div>
-              </div>
-              <div v-if="telemetry.alertRate !== null" class="telemetry-col">
-                <div class="label">告警收敛率</div>
-                <div class="val text-emerald-400">{{ telemetry.alertRate.toFixed(1) }}%</div>
-              </div>
-            </div>
+            <h1 class="m-0 text-4xl font-bold text-white -enter-x">统一运维平台</h1>
+            <p class="mt-4 mb-0 text-base text-white/75 -enter-x">
+              集群管理 · 持续交付 · 监控告警 · 资产管理
+            </p>
           </div>
         </div>
 
@@ -194,9 +107,7 @@ import { useUserStore } from '@/store/modules/user';
 import { useMessage } from '@/hooks/web/useMessage';
 import {
   getLoginMethods,
-  getPlatformTelemetry,
   LoginMethods,
-  PlatformTelemetryModel,
   SsoProvider,
 } from '@/api/sys/user';
 import { useSso } from './useSso';
@@ -228,16 +139,10 @@ const formData = reactive({
   password: '',
 });
 
-const telemetry = ref<PlatformTelemetryModel | null>(null);
-
 getLoginMethods()
   .then((res) => (methods.value = res))
   // 后端还没有这个接口时，两种方式都显示
   .catch(() => (methods.value = { oidc: true, dingtalk: true }));
-
-getPlatformTelemetry()
-  .then((res) => (telemetry.value = res))
-  .catch(() => {});
 
 // 忘记密码提示
 function handleForgotTip() {
@@ -383,35 +288,6 @@ html[data-theme='dark'] {
         color: #7dd3fc !important;
       }
     }
-
-    .feature-card {
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-
-      &:hover {
-        border-color: rgba(56, 189, 248, 0.4);
-        background: rgba(30, 41, 59, 0.8);
-      }
-
-      .feature-text {
-        .title {
-          color: #f1f5f9;
-        }
-
-        .desc {
-          color: #94a3b8;
-        }
-      }
-    }
-
-    .telemetry-box {
-      background: rgba(30, 41, 59, 0.55);
-      border-color: rgba(255, 255, 255, 0.08);
-
-      .label {
-        color: #94a3b8;
-      }
-    }
   }
 }
 
@@ -526,93 +402,6 @@ html[data-theme='dark'] {
     margin: 18px 0;
     color: #6b7280;
     font-size: 12px;
-  }
-
-  /* 渐变标题 */
-  .text-gradient {
-    background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 50%, #c084fc 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* 特性卡片 */
-  .feature-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(8px);
-    transition: all 0.2s;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.2);
-      transform: translateY(-1px);
-    }
-
-    .feature-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-
-      &.cyan {
-        background: rgba(6, 182, 212, 0.2);
-        color: #38bdf8;
-      }
-
-      &.blue {
-        background: rgba(59, 130, 246, 0.2);
-        color: #60a5fa;
-      }
-
-      &.purple {
-        background: rgba(168, 85, 247, 0.2);
-        color: #c084fc;
-      }
-
-      &.emerald {
-        background: rgba(16, 185, 129, 0.2);
-        color: #34d399;
-      }
-    }
-
-    .feature-text {
-      .title {
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: #ffffff;
-      }
-
-      .desc {
-        font-size: 0.72rem;
-        color: rgba(255, 255, 255, 0.8);
-      }
-    }
-  }
-
-  /* 遥测大盘 */
-  .telemetry-box {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(8px);
-
-    .telemetry-col {
-      .label {
-        font-size: 0.68rem;
-        color: rgba(255, 255, 255, 0.75);
-      }
-
-      .val {
-        font-size: 0.96rem;
-        font-weight: 700;
-      }
-    }
   }
 }
 </style>

@@ -54,24 +54,6 @@ export function testRetry() {
   );
 }
 
-export interface PlatformTelemetryModel {
-  clusters: number;
-  pods: number;
-  pipelineRuns: number;
-  alertRate: number | null; // 没有告警数据时为 null
-  updatedAt?: number;
-}
-
-/**
- * @description: 获取登录页平台大盘公开遥测数据（免鉴权）
- */
-export function getPlatformTelemetry() {
-  return defHttp.get<PlatformTelemetryModel>(
-    { url: '/noAuth/platform/telemetry' },
-    { errorMessageMode: 'none' },
-  );
-}
-
 export type SsoProvider = 'oidc' | 'dingtalk';
 
 export type LoginMethods = Record<SsoProvider, boolean>;
