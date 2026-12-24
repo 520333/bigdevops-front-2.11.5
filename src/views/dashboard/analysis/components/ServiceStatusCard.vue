@@ -24,7 +24,12 @@
         <Icon icon="lucide:chevron-right" :size="14" class="status-row__arrow" />
       </button>
     </template>
-    <Empty v-else :image="Empty.PRESENTED_IMAGE_SIMPLE" description="没有可查看的服务" class="!my-16" />
+    <Empty
+      v-else
+      :image="Empty.PRESENTED_IMAGE_SIMPLE"
+      description="没有可查看的服务"
+      class="!my-16"
+    />
   </Card>
 </template>
 <script lang="ts" setup>

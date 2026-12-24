@@ -25,20 +25,32 @@
       </Row>
 
       <div v-if="quickActions.length" class="mb-4 flex flex-wrap gap-3">
-        <a-button v-for="act in quickActions" :key="act.path" :preIcon="act.icon" @click="go(act.path)">
+        <a-button
+          v-for="act in quickActions"
+          :key="act.path"
+          :preIcon="act.icon"
+          @click="go(act.path)"
+        >
           {{ act.title }}
         </a-button>
       </div>
 
       <Row :gutter="[16, 16]" class="!mb-4">
         <Col :lg="16" :xs="24">
-          <TrendCard
-            :trend="data.trend"
-            :days="days"
-            :syncedAt="data.buildSyncedAt"
-            @update:days="changeDays"
-            @select="openDay"
-          />
+          <BuildTrend title="构建趋势" class="h-full" :trend="data.trend" @select="openDay">
+            <template #extra>
+              <Segmented :value="days" :options="DAYS" @change="(value) => changeDays(+value)" />
+            </template>
+            <template #summary>
+              <span class="text-xs sync-text">
+                {{
+                  data.buildSyncedAt
+                    ? `${formatAgo(data.buildSyncedAt)}从 Jenkins 同步`
+                    : '还没有从 Jenkins 同步，请检查 Jenkins 实例是否连接正常'
+                }}
+              </span>
+            </template>
+          </BuildTrend>
         </Col>
         <Col :lg="8" :xs="24">
           <ServiceStatusCard :status="data.serviceStatus" @select="openServices" />
@@ -47,7 +59,12 @@
 
       <Row :gutter="[16, 16]">
         <Col :lg="14" :xs="24">
-          <OrderCard :data="data" :linkable="canVisit('/workOrder/search')" @detail="openOrder" @more="goOrders" />
+          <OrderCard
+            :data="data"
+            :linkable="canVisit('/workOrder/search')"
+            @detail="openOrder"
+            @more="goOrders"
+          />
         </Col>
         <Col :lg="10" :xs="24">
           <Card title="最近构建" class="h-full" :bodyStyle="{ paddingTop: '8px' }">
@@ -57,32 +74,17 @@
       </Row>
     </template>
 
-    <Drawer v-model:open="drill.open" :title="drill.title" :width="480">
-      <div class="mb-3 flex items-center gap-2">
-        <Input v-model:value="drill.keyword" allowClear placeholder="搜索服务或项目" />
-        <Select v-if="drill.byDay" v-model:value="drill.result" class="!w-32" :options="drillResults" />
-      </div>
-      <Spin :spinning="drill.loading">
-        <BuildList :items="drillItems" emptyText="没有符合条件的记录" @select="openBuild" />
-      </Spin>
-      <div v-if="drill.items.length >= 200" class="mt-2 text-xs text-center">
-        只显示最近 200 条
-      </div>
-    </Drawer>
-
-    <JobLogDrawer @register="registerLogDrawer" />
+    <BuildDrawer ref="buildDrawerRef" />
     <OrderDetailDrawer v-if="orderDrawerUsed" ref="orderDrawerRef" />
   </PageWrapper>
 </template>
 
 <script setup lang="ts">
-  import { computed, defineAsyncComponent, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue';
+  import { computed, defineAsyncComponent, onActivated, onDeactivated, onMounted, ref } from 'vue';
   import { useRouter } from 'vue-router';
   import { until, useIntervalFn } from '@vueuse/core';
-  import { Alert, Card, Col, Drawer, Input, Row, Select, Skeleton, Spin } from 'ant-design-vue';
+  import { Alert, Card, Col, Row, Segmented, Skeleton } from 'ant-design-vue';
   import { PageWrapper } from '@/components/Page';
-  import { useDrawer } from '@/components/Drawer';
-  import { usePermission } from '@/hooks/web/usePermission';
   import { useGo } from '@/hooks/web/usePage';
   import { useUserStore } from '@/store/modules/user';
   import {
@@ -92,27 +94,30 @@
     getDashboardOverview,
     getDashboardServices,
   } from '@/api/dashboard';
-  import { getBuildStatus } from './dashboard.data';
+  import { canVisitPath, formatAgo, getBuildStatus } from './dashboard.data';
   import StatCard from './components/StatCard.vue';
-  import TrendCard from './components/TrendCard.vue';
+  import BuildTrend from './components/BuildTrend.vue';
   import ServiceStatusCard from './components/ServiceStatusCard.vue';
   import OrderCard from './components/OrderCard.vue';
   import BuildList from './components/BuildList.vue';
+  import BuildDrawer from './components/BuildDrawer.vue';
 
   defineOptions({ name: 'Analysis' });
 
-  // 这两个抽屉体积较大，不阻塞工作台首屏
-  const JobLogDrawer = defineAsyncComponent(() => import('@/views/cicd/baseline/JobLogDrawer.vue'));
+  // 体积较大，用到时再加载
   const OrderDetailDrawer = defineAsyncComponent(
     () => import('@/views/workorder/ticket/DetailDrawer.vue'),
   );
 
+  const DAYS = [
+    { label: '近 7 天', value: 7 },
+    { label: '近 30 天', value: 30 },
+  ];
   const REFRESH_INTERVAL = 60 * 1000;
 
   const go = useGo();
   const router = useRouter();
   const userStore = useUserStore();
-  const { hasPermission } = usePermission();
 
   const loading = ref(false);
   const errorText = ref('');
@@ -124,10 +129,7 @@
   );
 
   // 用户没有对应菜单时不提供入口，避免点进去是 404
-  const canVisit = (path: string) => {
-    const { matched } = router.resolve(path);
-    return matched.length > 0 && !matched.some((route) => route.path.startsWith('/:path'));
-  };
+  const canVisit = (path: string) => canVisitPath(router, path);
   const linkTo = (path: string, query = '') =>
     canVisit(path) ? () => go((path + query) as any) : undefined;
 
@@ -240,10 +242,7 @@
 
   const timer = useIntervalFn(() => !document.hidden && fetchData(true), REFRESH_INTERVAL);
   onMounted(() => fetchData());
-  onDeactivated(() => {
-    timer.pause();
-    drill.open = false;
-  });
+  onDeactivated(timer.pause);
   onActivated(() => {
     if (!timer.isActive.value) {
       timer.resume();
@@ -251,67 +250,15 @@
     }
   });
 
-  // ================= 明细 =================
-  const drill = reactive({
-    open: false,
-    loading: false,
-    byDay: false,
-    title: '',
-    keyword: '',
-    result: '',
-    items: [] as DashboardBuild[],
-  });
-
-  const drillResults = computed(() => [
-    { label: '全部结果', value: '' },
-    ...[...new Set(drill.items.map((item) => item.result))].map((value) => ({
-      label: getBuildStatus(value).label,
-      value,
-    })),
-  ]);
-  const drillItems = computed(() => {
-    const keyword = drill.keyword.trim().toLowerCase();
-    return drill.items.filter(
-      (item) =>
-        (!drill.result || item.result === drill.result) &&
-        `${item.projectName}/${item.name}`.toLowerCase().includes(keyword),
-    );
-  });
-
-  let drillId = 0;
-  async function openDrill(title: string, byDay: boolean, load: () => Promise<DashboardBuild[]>) {
-    const id = ++drillId;
-    Object.assign(drill, { open: true, loading: true, byDay, title, keyword: '', result: '', items: [] });
-    try {
-      const items = await load();
-      if (id === drillId) drill.items = items || [];
-    } finally {
-      if (id === drillId) drill.loading = false;
-    }
-  }
-  const openDay = (date: string) => openDrill(`${date} 的构建`, true, () => getDashboardBuilds(date));
+  // ================= 构建明细 =================
+  const buildDrawerRef = ref<InstanceType<typeof BuildDrawer>>();
+  const openBuild = (item: DashboardBuild) => buildDrawerRef.value?.openBuild(item);
+  const openDay = (date: string) =>
+    buildDrawerRef.value?.open(`${date} 的构建`, () => getDashboardBuilds({ date }), true);
   const openServices = (result: string) =>
-    openDrill(`当前状态：${getBuildStatus(result).label}`, false, () => getDashboardServices(result));
-
-  const [registerLogDrawer, { openDrawer: openLogDrawer }] = useDrawer();
-
-  function openBuild(item: DashboardBuild) {
-    if (item.buildNumber && hasPermission('GET:/api/cicd/getJenkinsBuildLogs')) {
-      openLogDrawer(true, {
-        instanceId: item.instanceId,
-        jobName: item.name,
-        folder: item.projectName,
-        projectName: item.projectName,
-        buildNumber: item.buildNumber,
-        triggerBuild: false,
-      });
-      return;
-    }
-    linkTo(
-      '/cicd/baseline',
-      `?instanceId=${item.instanceId}&name=${encodeURIComponent(item.name)}`,
-    )?.();
-  }
+    buildDrawerRef.value?.open(`当前状态：${getBuildStatus(result).label}`, () =>
+      getDashboardServices(result),
+    );
 
   // ================= 工单 =================
   const orderDrawerUsed = ref(false);
@@ -327,3 +274,8 @@
     linkTo('/workOrder/search', `?queryModel=${tab}`)?.();
   }
 </script>
+<style lang="less" scoped>
+  .sync-text {
+    color: var(--text-color-soft);
+  }
+</style>

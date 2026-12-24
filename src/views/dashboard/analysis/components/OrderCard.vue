@@ -44,7 +44,12 @@
   const emit = defineEmits<{ detail: [id: number]; more: [tab: string] }>();
 
   const tabs = computed(() => [
-    { key: 'Approval', label: '待我审批', orders: props.data.approval, empty: '没有等待你审批的工单' },
+    {
+      key: 'Approval',
+      label: '待我审批',
+      orders: props.data.approval,
+      empty: '没有等待你审批的工单',
+    },
     { key: 'Action', label: '待我执行', orders: props.data.action, empty: '没有等待你执行的工单' },
     { key: 'mine', label: '我发起的', orders: props.data.mine, empty: '你还没有发起过工单' },
   ]);

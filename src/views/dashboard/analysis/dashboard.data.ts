@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import type { Router } from 'vue-router';
 
 // 成功和失败的明暗不同，色弱用户也能区分
 export const BUILD_COLORS = {
@@ -48,4 +49,10 @@ export function formatDuration(ms: number): string {
   if (!ms) return '';
   const seconds = Math.round(ms / 1000);
   return seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+}
+
+/** 当前用户是否有这个页面的菜单 */
+export function canVisitPath(router: Router, path: string): boolean {
+  const { matched } = router.resolve(path);
+  return matched.length > 0 && !matched.some((route) => route.path.startsWith('/:path'));
 }
