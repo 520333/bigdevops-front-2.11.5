@@ -5,7 +5,7 @@
     width="80%"
     :footer="null"
     :destroyOnClose="true"
-    :maskClosable="false"
+    :maskClosable="true"
     :keyboard="false"
     @cancel="handleCancel"
     @afterClose="handleClose"
