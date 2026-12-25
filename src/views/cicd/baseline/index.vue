@@ -90,7 +90,11 @@
     <BuildModal @register="registerBuildModal" @confirm="handleConfirmBuild" />
 
     <!-- Real-time log drawer -->
-    <JobLogDrawer @register="registerLogDrawer" @close="reload" @success="reload" />
+    <JobLogDrawer
+      @register="registerLogDrawer"
+      @close="refreshSilently"
+      @success="refreshSilently"
+    />
 
     <!-- Service baseline live log modal (bin/docker/k8s) -->
     <BaselineRealtimeLogModal ref="realtimeLogModalRef" />
@@ -171,30 +175,67 @@ function syncFilter() {
   if (isActive && selectedInstanceId.value) saveFilter(pagePath, getFilter());
 }
 
+// 有服务在构建时每 3 秒更新一次
 let pollBuildingTimer: any = null;
+let requestId = 0;
 
 function checkBuildingPolling(items: any[]) {
-  const hasBuilding = isActive && (items || []).some((item: any) => item.status === 'BUILDING');
-  if (hasBuilding) {
-    if (!pollBuildingTimer) {
-      pollBuildingTimer = setInterval(() => {
-        reload();
-      }, 3000);
-    }
-  } else {
-    stopBuildingPolling();
+  stopBuildingPolling();
+  if (isActive && items.some((item) => item.status === 'BUILDING')) {
+    pollBuildingTimer = setTimeout(refreshSilently, 3000);
   }
 }
 
 function stopBuildingPolling() {
-  if (pollBuildingTimer) {
-    clearInterval(pollBuildingTimer);
-    pollBuildingTimer = null;
+  clearTimeout(pollBuildingTimer);
+}
+
+/** 保存最新的服务列表；当前实例里没有原来的目录时，回到全部 */
+function setJobs(items: any[]) {
+  allJobs.value = items.map((item, idx) => ({
+    ...item,
+    id: item.id
+      ? String(item.id)
+      : `${item.projectName || item.folder || 'root'}/${item.name || idx}`,
+  }));
+  checkBuildingPolling(allJobs.value);
+  if (!folders.value.some((item) => item.value === folder.value)) {
+    folder.value = ALL_FOLDERS;
+    syncFilter();
+  }
+}
+
+const getRows = () =>
+  allJobs.value.filter(
+    (job) => matchFolder(job, folder.value) && matchForm(job, formFilter.value),
+  );
+
+/** 在后台更新，不显示加载状态，数据没变时表格也不动 */
+async function refreshSilently() {
+  const instanceId = selectedInstanceId.value;
+  if (!instanceId) return;
+  const id = ++requestId;
+  let items: any[];
+  try {
+    const res: any = await getJenkinsJobList({ instanceId }, true);
+    items = res?.items || res || [];
+  } catch {
+    if (id === requestId) checkBuildingPolling(allJobs.value);
+    return;
+  }
+  // 等待时又查询过或切换了实例，旧结果不要
+  if (id !== requestId) return;
+  setJobs(items);
+  const rows = getRows();
+  if (JSON.stringify(rows) !== JSON.stringify(getDataSource())) {
+    setTableData(rows);
+    setPagination({ total: rows.length });
   }
 }
 
 onBeforeUnmount(() => {
   isActive = false;
+  requestId++;
   stopBuildingPolling();
   keepTabFilter(pageFullPath, getFilter());
 });
@@ -203,7 +244,10 @@ const [registerCreateDrawer, { openDrawer: openCreateDrawer }] = useDrawer();
 const [registerBuildModal, { openModal: openBuildModal }] = useModal();
 const [registerLogDrawer, { openDrawer: openLogDrawer }] = useDrawer();
 
-const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
+const [
+  registerTable,
+  { reload, getForm, setSelectedRowKeys, getDataSource, setTableData, setPagination },
+] = useTable({
   title: '服务基线列表',
   api: async (params) => {
     const instanceId = selectedInstanceId.value;
@@ -213,26 +257,13 @@ const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
     );
     syncFilter();
     if (!localOnly) {
+      const id = ++requestId;
+      stopBuildingPolling();
       const res: any = await getJenkinsJobList({ instanceId });
-      // 等待时切换了实例，旧结果不要
-      if (instanceId === selectedInstanceId.value) {
-        allJobs.value = (res?.items || res || []).map((item: any, idx: number) => ({
-          ...item,
-          id: item.id
-            ? String(item.id)
-            : `${item.projectName || item.folder || 'root'}/${item.name || idx}`,
-        }));
-        checkBuildingPolling(allJobs.value);
-        // 这个实例里没有原来的目录，回到全部
-        if (!folders.value.some((item) => item.value === folder.value)) {
-          folder.value = ALL_FOLDERS;
-          syncFilter();
-        }
-      }
+      // 等待时又查询过或切换了实例，旧结果不要
+      if (id === requestId) setJobs(res?.items || res || []);
     }
-    return allJobs.value.filter(
-      (job) => matchFolder(job, folder.value) && matchForm(job, formFilter.value),
-    );
+    return getRows();
   },
   immediate: false,
   columns: getColumns(() => showFolderColumn.value),

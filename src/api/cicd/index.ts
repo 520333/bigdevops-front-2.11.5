@@ -57,17 +57,24 @@ export const deleteJenkinsInstance = (id: number) =>
   defHttp.delete({ url: `${Api.deleteJenkinsInstance}?id=${id}` });
 
 // Job 管理接口 (支持参数：服务名、项目名、状态、Git地址、部署环境、语言及模糊快查)
-export const getJenkinsJobList = (params: {
-  instanceId?: number;
-  name?: string;
-  projectName?: string;
-  status?: string;
-  gitRepo?: string;
-  deployEnv?: string;
-  lang?: string;
-  keyword?: string;
-  sync?: boolean;
-}) => defHttp.get({ url: Api.getJenkinsJobList, params });
+export const getJenkinsJobList = (
+  params: {
+    instanceId?: number;
+    name?: string;
+    projectName?: string;
+    status?: string;
+    gitRepo?: string;
+    deployEnv?: string;
+    lang?: string;
+    keyword?: string;
+    sync?: boolean;
+  },
+  silent = false,
+) =>
+  defHttp.get(
+    { url: Api.getJenkinsJobList, params },
+    silent ? { errorMessageMode: 'none' } : {},
+  );
 
 // 新建 Job (会严格由后端验证Pipeline语法，语法不合适会被打回)
 export const createJenkinsJob = (data: {
