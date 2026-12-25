@@ -93,6 +93,20 @@ export function buildDynamicSchemas(params: any[], getRecord?: () => any): FormS
       };
     }
 
+    if (item.type === 'password') {
+      return {
+        field: item.name,
+        label: item.name,
+        component: 'InputPassword',
+        helpMessage: item.description || undefined,
+        colProps: { span: 12 },
+        componentProps: {
+          placeholder: '不填则使用流水线里的默认值',
+          autocomplete: 'new-password',
+        },
+      };
+    }
+
     if (isBranch) {
       return {
         field: item.name,
@@ -184,6 +198,11 @@ export function extractInitialValues(params: any[], record?: any): Record<string
   const values: Record<string, any> = {};
   params.forEach((p) => {
     let val = p.defaultValue;
+    // 密码不回填；空字符串会覆盖默认密码，所以留空时不提交
+    if (p.type === 'password') {
+      values[p.name] = undefined;
+      return;
+    }
     const isHost = ['目标主机', 'target_host', 'targethost', 'hosts', 'host'].some((k) =>
       p.name?.toLowerCase()?.includes(k),
     );

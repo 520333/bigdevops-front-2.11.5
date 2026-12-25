@@ -54,6 +54,7 @@ const instanceId = ref<number | null>(null);
 const currentRecord = ref<any>(null);
 const customParamList = ref<Array<{ key: string; value: string }>>([]);
 const jobDisplayName = ref<string>('');
+const passwordFields = ref<string[]>([]);
 const loadError = ref<string>('');
 let loadSeq = 0;
 
@@ -113,6 +114,9 @@ async function loadParams() {
     if (seq !== loadSeq) return;
     const params = Array.isArray(res) ? res : res?.result || res?.parameters || res?.data || [];
 
+    passwordFields.value = params
+      .filter((item: any) => item.type === 'password')
+      .map((item: any) => item.name);
     if (params.length > 0) {
       await resetSchema(buildDynamicSchemas(params, () => currentRecord.value));
       await setFieldsValue(extractInitialValues(params, currentRecord.value));
@@ -143,6 +147,7 @@ async function handleSubmit() {
 
     const customParamsMap: Record<string, any> = {};
     for (const [k, v] of Object.entries(values)) {
+      if (passwordFields.value.includes(k) && !v) continue;
       if (k !== 'customParamsSlotField' && v !== undefined && v !== null) {
         customParamsMap[k] = Array.isArray(v) ? v.join(',') : v;
       }
