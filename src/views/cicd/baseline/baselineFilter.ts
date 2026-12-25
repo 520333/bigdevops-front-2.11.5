@@ -2,7 +2,7 @@ import { router } from '@/router';
 import type { RouteLocationNormalized } from 'vue-router';
 import { toRaw } from 'vue';
 import { useMultipleTabStore } from '@/store/modules/multipleTab';
-import { matchLang } from '../lang.data';
+import { getLangKind, matchLang } from '../lang.data';
 
 /** 目录筛选的特殊值：空字符串是全部，/ 是没有放进任何目录的服务 */
 export const ALL_FOLDERS = '';
@@ -19,13 +19,14 @@ export interface BaselineFilter {
   instanceId?: number;
   folder: string;
   name?: string;
-  status?: string;
+  /** frontend 或 backend，空的是全部 */
+  kind?: string;
   deployEnv?: string;
   lang?: string;
 }
 
 /** 目录以外的筛选项，name 同时搜索服务名和仓库 */
-export const FORM_FIELDS = ['name', 'deployEnv', 'status', 'lang'] as const;
+export const FORM_FIELDS = ['name', 'deployEnv', 'kind', 'lang'] as const;
 
 export const getJobStatus = (job: Recordable): string => job.status || 'NOT_BUILT';
 export const getJobFolder = (job: Recordable): string => job.projectName || job.folder || '';
@@ -43,7 +44,7 @@ const includes = (text: string | undefined, keyword?: string) =>
 export function matchForm(job: Recordable, filter: Partial<BaselineFilter>) {
   return (
     (includes(job.name, filter.name) || includes(job.gitRepo, filter.name)) &&
-    (!filter.status || getJobStatus(job) === filter.status) &&
+    (!filter.kind || getLangKind(job.lang) === filter.kind) &&
     (!filter.deployEnv || job.deployEnv === filter.deployEnv) &&
     (!filter.lang || matchLang(job.lang, filter.lang))
   );

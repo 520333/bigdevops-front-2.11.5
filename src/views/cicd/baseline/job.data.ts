@@ -1,12 +1,13 @@
 import { langOptions } from '../lang.data';
 import { BasicColumn, FormSchema } from '@/components/Table';
 import { h } from 'vue';
-import { Badge } from 'ant-design-vue';
+import { Badge, Popover } from 'ant-design-vue';
 import { getJenkinsPipelineList } from '@/api/cicd';
 import { getCodeGitServerList } from '@/api/code/server';
 import { getCodeGitRepoList, getRepoBranches } from '@/api/code/repo';
 import { getResourceEcsList, getK8sClusterList } from '@/api/demo/system';
 import { getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
+import { copyText } from '@/utils/copyTextToClipboard';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn';
@@ -21,6 +22,24 @@ const GRAY = 'text-gray-500 dark:text-gray-400';
 const EMPTY = () => h('span', { class: 'text-gray-400' }, '-');
 
 const getRepoName = (repo: string) => repo.replace(/\/+$/, '').split(/[/:]/).pop()!.replace(/\.git$/, '');
+
+/** 显示仓库名，悬停时可以选中或复制完整地址 */
+function renderRepo(repo: string) {
+  // 地址里如果写了账号密码，不显示也不复制
+  const url = repo.replace(/\/\/[^/@]*:[^/@]*@/, '//');
+  return h(
+    Popover,
+    { placement: 'topLeft', mouseEnterDelay: 0.3 },
+    {
+      default: () => h('span', { class: GRAY }, getRepoName(repo)),
+      content: () =>
+        h('div', { style: { display: 'flex', gap: '16px', maxWidth: '560px', fontSize: '13px' } }, [
+          h('span', { style: { wordBreak: 'break-all', userSelect: 'text' } }, url),
+          h('a', { style: { flexShrink: 0 }, onClick: () => copyText(url) }, '复制'),
+        ]),
+    },
+  );
+}
 
 /** 一个月内显示“10 分钟前”，更早的显示日期 */
 function formatBuildTime(time: dayjs.Dayjs) {
@@ -104,8 +123,7 @@ export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
     width: 170,
     align: 'left',
     ellipsis: true,
-    customRender: ({ record }) =>
-      record.gitRepo ? text(getRepoName(record.gitRepo), GRAY, record.gitRepo) : EMPTY(),
+    customRender: ({ record }) => (record.gitRepo ? renderRepo(record.gitRepo) : EMPTY()),
   },
   {
     title: '状态',

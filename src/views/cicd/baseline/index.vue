@@ -17,10 +17,11 @@
       <template #tableTitle>
         <div class="flex flex-wrap items-center gap-1">
           <span class="mr-3 text-base font-semibold">服务基线</span>
-          <button v-for="item in statusTabs" :key="item.value" type="button" class="status-tab"
-            :class="{ 'is-active': item.value === (formFilter.status || '') }"
-            :aria-pressed="item.value === (formFilter.status || '')" @click="setFilter({ status: item.value })">
-            {{ item.label }} <span :style="{ color: item.color }">{{ item.count }}</span>
+          <button v-for="item in kindTabs" :key="item.value" type="button" class="kind-tab"
+            :class="{ 'is-active': item.value === (formFilter.kind || '') }"
+            :aria-pressed="item.value === (formFilter.kind || '')"
+            @click="setFilter({ kind: item.value, lang: undefined })">
+            {{ item.label }} {{ item.count }}
           </button>
         </div>
       </template>
@@ -29,7 +30,7 @@
           @change="(e) => setFilter({ name: e.target.value })" />
         <Select :value="formFilter.deployEnv" class="w-28" placeholder="环境" allow-clear :options="ENV_OPTIONS"
           :dropdown-match-select-width="false" @change="(value: any) => setFilter({ deployEnv: value })" />
-        <Select :value="formFilter.lang" class="w-28" placeholder="语言" allow-clear show-search :options="langOptions"
+        <Select :value="formFilter.lang" class="w-28" placeholder="语言" allow-clear show-search :options="currentLangOptions"
           @change="(value: any) => setFilter({ lang: value })" />
         <a-button :disabled="!selectedInstanceId" :loading="syncLoading" title="从 Jenkins 同步任务"
           v-auth="['POST:/api/cicd/createJenkinsJob', 'POST:/api/cicd/updateJenkinsJob']" @click="handleManualSync">
@@ -123,8 +124,7 @@ import { useModal } from '@/components/Modal';
 import { getJenkinsInstanceList, getJenkinsJobList, deleteJenkinsJob } from '@/api/cicd';
 import { useMessage } from '@/hooks/web/useMessage';
 import { useUserStore } from '@/store/modules/user';
-import { BUILD_STATUS } from '@/views/dashboard/analysis/dashboard.data';
-import { langOptions } from '../lang.data';
+import { getLangKind, langOptions, langOptionsByKind } from '../lang.data';
 import { ENV_OPTIONS, getColumns } from './job.data';
 import FolderPanel from './FolderPanel.vue';
 import {
@@ -133,7 +133,6 @@ import {
   ROOT_FOLDER,
   buildFolders,
   getInitialFilter,
-  getJobStatus,
   keepTabFilter,
   matchFolder,
   matchForm,
@@ -168,26 +167,22 @@ const folders = computed(() =>
     allJobs.value.filter((job) => matchForm(job, formFilter.value)),
   ),
 );
-// 失败和构建中一直显示，其他状态有服务时才显示
-const statusTabs = computed(() => {
+const kindTabs = computed(() => {
   const jobs = allJobs.value.filter(
     (job) =>
-      matchFolder(job, folder.value) && matchForm(job, { ...formFilter.value, status: undefined }),
+      matchFolder(job, folder.value) && matchForm(job, { ...formFilter.value, kind: undefined }),
   );
-  const tabs = Object.entries(BUILD_STATUS).map(([value, { label, color }]) => ({
-    value,
-    label,
-    color,
-    count: jobs.filter((job) => getJobStatus(job) === value).length,
-  }));
+  const frontend = jobs.filter((job) => getLangKind(job.lang) === 'frontend').length;
   return [
-    { value: '', label: '全部', color: undefined, count: jobs.length },
-    ...tabs.filter(
-      ({ value, count }) =>
-        count || ['FAILURE', 'BUILDING', formFilter.value.status].includes(value),
-    ),
+    { value: '', label: '全部', count: jobs.length },
+    { value: 'frontend', label: '前端', count: frontend },
+    { value: 'backend', label: '后端', count: jobs.length - frontend },
   ];
 });
+// 选了前端或后端时，只列出对应的语言
+const currentLangOptions = computed(
+  () => langOptionsByKind[formFilter.value.kind || ''] || langOptions,
+);
 // 已经选定目录、下面也没有子目录时，目录列每行都一样，不用显示
 const showFolderColumn = computed(
   () =>
@@ -569,7 +564,7 @@ html:not([data-skin='classic']) .cicd-baseline {
   }
 }
 
-.status-tab {
+.kind-tab {
   padding: 2px 10px;
   border: 0;
   border-radius: 6px;
