@@ -49,9 +49,11 @@
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-gray-400">Pod 名:</span>
-            <a-select v-if="k8sPodOptions.length > 0" v-model:value="k8sPodName" size="small" style="min-width: 240px"
-              :loading="k8sPodLoading" :options="k8sPodOptions" show-search @change="connectLogStream" />
-            <a-input v-else v-model:value="k8sPodName" size="small" placeholder="Pod 模糊或完整名" style="width: 180px"
+            <a-select v-if="k8sPodOptions.length > 0" v-model:value="k8sPodName" size="small"
+              :style="{ width: podSelectWidth, maxWidth: '100%' }" :dropdownMatchSelectWidth="false"
+              placeholder="请选择 Pod" :loading="k8sPodLoading" :options="k8sPodOptions" show-search
+              @change="connectLogStream" />
+            <a-input v-else v-model:value="k8sPodName" size="small" placeholder="服务名或完整 Pod 名" style="width: 320px"
               @pressEnter="connectLogStream" />
           </div>
         </template>
@@ -165,10 +167,15 @@ const customContainerName = ref('');
 // k8s 参数
 const k8sCluster = ref('');
 const k8sNamespace = ref('default');
-const k8sPodName = ref('');
+const k8sPodName = ref<string>();
 const k8sPodOptions = ref<Array<{ label: string; value: string }>>([]);
 const k8sPodLoading = ref(false);
-const k8sServiceKeyword = ref('');
+const k8sServiceName = ref('');
+// 下拉框宽度跟随最长的 Pod 名，避免显示不全
+const podSelectWidth = computed(() => {
+  const length = Math.max(24, ...k8sPodOptions.value.map((item) => item.label.length));
+  return `calc(${length}ch + 40px)`;
+});
 
 let ws: WebSocket | null = null;
 // 当前服务，后端按它校验查看权限
@@ -339,7 +346,7 @@ async function open(record: any, instanceId?: number) {
   k8sNamespace.value = record?.namespace || 'default';
   k8sPodName.value = record?.podName || pureServiceName;
   k8sPodOptions.value = [];
-  k8sServiceKeyword.value = pureServiceName;
+  k8sServiceName.value = pureServiceName;
 
   // 5. 若主机列表为空调接口拉取目标主机
   const targetInstId = instanceId || record?.instanceId;
@@ -397,7 +404,7 @@ async function open(record: any, instanceId?: number) {
   }
 
   if (runtimeType.value === 'k8s') {
-    await loadK8sPods(pureServiceName);
+    await loadK8sPods();
   }
 
   nextTick(() => {
@@ -408,51 +415,37 @@ async function open(record: any, instanceId?: number) {
 /**
  * 拉取当前集群/命名空间下匹配服务名的 Pod 列表（支持多副本切换）
  */
-async function loadK8sPods(keyword?: string) {
-  if (!k8sCluster.value) return;
-  const kw = (keyword ?? k8sServiceKeyword.value ?? '').trim();
+async function loadK8sPods() {
+  const service = k8sServiceName.value;
+  if (!k8sCluster.value || !service) return;
   k8sPodLoading.value = true;
   try {
-    let res: any = await getK8sPodList({
-      clusterName: k8sCluster.value,
-      namespace: k8sNamespace.value,
-      keyword: kw,
-    });
-    let items: any[] = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
-
-    // 若指定命名空间下未找到，尝试跨命名空间按服务名查找一次并自动纠正 namespace
-    if (items.length === 0 && kw) {
-      const allNsRes: any = await getK8sPodList({
+    const query = async (namespace: string) => {
+      const res: any = await getK8sPodList({
         clusterName: k8sCluster.value,
-        namespace: '',
-        keyword: kw,
+        namespace,
+        service,
+        keyword: service,
       });
-      const allNsItems: any[] = Array.isArray(allNsRes?.items)
-        ? allNsRes.items
-        : Array.isArray(allNsRes)
-          ? allNsRes
-          : [];
-      if (allNsItems.length > 0) {
-        items = allNsItems;
-        if (allNsItems[0]?.namespace) {
-          k8sNamespace.value = allNsItems[0].namespace;
-        }
-      }
+      const items: any[] = (res?.items || []).filter((p) => p?.name);
+      return { items, exact: res?.exact === true };
+    };
+
+    let result = await query(k8sNamespace.value);
+    // 当前命名空间没有这个服务时，到其他命名空间找
+    if (!result.exact || !result.items.length) {
+      const all = await query('');
+      if (all.items.length && (all.exact || !result.items.length)) result = all;
     }
 
+    const { items, exact } = result;
+    const pod = items.find((p) => p.status === 'Running') || items[0];
+    if (pod?.namespace) k8sNamespace.value = pod.namespace;
     k8sPodOptions.value = items
-      .filter((p) => p?.name)
-      .map((p) => ({
-        label: `${p.name} (${p.status || 'Unknown'})`,
-        value: p.name,
-      }));
-
-    if (items.length > 0) {
-      const runningPod = items.find((p) => p?.status === 'Running') || items[0];
-      if (runningPod?.name) {
-        k8sPodName.value = runningPod.name;
-      }
-    }
+      .filter((p) => !pod.namespace || p.namespace === pod.namespace)
+      .map((p) => ({ label: `${p.name} (${p.status || 'Unknown'})`, value: p.name }));
+    // 只有名称相近的 Pod 时让用户自己选，避免打开别的服务的日志
+    k8sPodName.value = !pod ? service : exact ? pod.name : undefined;
   } catch (err) {
     console.warn('拉取 K8s Pod 列表失败:', err);
   } finally {
@@ -461,7 +454,7 @@ async function loadK8sPods(keyword?: string) {
 }
 
 async function refreshK8sPodsAndConnect() {
-  await loadK8sPods(k8sServiceKeyword.value);
+  await loadK8sPods();
   connectLogStream();
 }
 
@@ -470,6 +463,13 @@ async function refreshK8sPodsAndConnect() {
  */
 function connectLogStream() {
   closeWebSocket();
+
+  if (runtimeType.value === 'k8s' && !k8sPodName.value) {
+    loading.value = false;
+    term?.clear();
+    term?.write(`没有找到与服务 ${k8sServiceName.value} 同名的 Pod，请在上方选择要查看的 Pod\r\n`);
+    return;
+  }
 
   loading.value = true;
   isStreaming.value = false;
@@ -514,7 +514,7 @@ function connectLogStream() {
     } else if (runtimeType.value === 'k8s') {
       params.append('clusterName', k8sCluster.value);
       params.append('namespace', k8sNamespace.value);
-      params.append('podName', k8sPodName.value);
+      params.append('podName', k8sPodName.value || '');
     }
 
     const fullWsUrl = `${wsBase}/api/cicd/wsBaselineRealtimeLogs?${params.toString()}`;
