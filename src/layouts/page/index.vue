@@ -15,9 +15,9 @@
         appear
       >
         <keep-alive v-if="openCache" :include="getCaches">
-          <component :is="Component" :key="route.fullPath" />
+          <component :is="wrapPage(Component, route.fullPath)" />
         </keep-alive>
-        <component v-else :is="Component" :key="route.fullPath" />
+        <component v-else :is="wrapPage(Component, route.fullPath)" />
       </transition>
     </template>
   </RouterView>
@@ -34,6 +34,7 @@
   import { useTransitionSetting } from '@/hooks/setting/useTransitionSetting';
   import { useMultipleTabSetting } from '@/hooks/setting/useMultipleTabSetting';
   import { getTransitionName } from './transition';
+  import { wrapPage } from './pageBoundary';
 
   import { useMultipleTabStore } from '@/store/modules/multipleTab';
 
