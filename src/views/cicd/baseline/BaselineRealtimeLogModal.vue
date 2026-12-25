@@ -134,8 +134,7 @@ import { SearchAddon } from 'xterm-addon-search';
 import 'xterm/css/xterm.css';
 import { useGlobSetting } from '@/hooks/setting';
 import { getToken } from '@/utils/auth';
-import { getJenkinsJobParameters } from '@/api/cicd';
-import { getK8sPodList } from '@/api/demo/system';
+import { getBaselinePods, getJenkinsJobParameters } from '@/api/cicd';
 
 const globSetting = useGlobSetting();
 
@@ -420,25 +419,12 @@ async function loadK8sPods() {
   if (!k8sCluster.value || !service) return;
   k8sPodLoading.value = true;
   try {
-    const query = async (namespace: string) => {
-      const res: any = await getK8sPodList({
-        clusterName: k8sCluster.value,
-        namespace,
-        service,
-        keyword: service,
-      });
-      const items: any[] = (res?.items || []).filter((p) => p?.name);
-      return { items, exact: res?.exact === true };
-    };
-
-    let result = await query(k8sNamespace.value);
-    // 当前命名空间没有这个服务时，到其他命名空间找
-    if (!result.exact || !result.items.length) {
-      const all = await query('');
-      if (all.items.length && (all.exact || !result.items.length)) result = all;
-    }
-
-    const { items, exact } = result;
+    // 指定的命名空间没有这个服务时，后端会到其他命名空间找
+    const { items, exact } = await getBaselinePods({
+      ...currentJob,
+      clusterName: k8sCluster.value,
+      namespace: k8sNamespace.value,
+    });
     const pod = items.find((p) => p.status === 'Running') || items[0];
     if (pod?.namespace) k8sNamespace.value = pod.namespace;
     k8sPodOptions.value = items

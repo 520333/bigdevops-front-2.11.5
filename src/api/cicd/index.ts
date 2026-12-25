@@ -14,6 +14,7 @@ enum Api {
   triggerJenkinsBuild = '/api/cicd/triggerJenkinsBuild',
   stopJenkinsBuild = '/api/cicd/stopJenkinsBuild',
   getJenkinsBuildLogs = '/api/cicd/getJenkinsBuildLogs',
+  baselineRealtimeLogs = '/api/cicd/wsBaselineRealtimeLogs',
 
   // 完整重构补充专属高灵动能力接口
   getJenkinsJobRemotePipeline = '/api/cicd/getJenkinsJobRemotePipeline',
@@ -153,6 +154,19 @@ export const getJenkinsBuildLogs = (params: {
   queueId?: number;
   offset: number;
 }) => defHttp.get({ url: Api.getJenkinsBuildLogs, params });
+
+// 实时日志可以选择的 Pod，只返回这个服务的
+export const getBaselinePods = (params: {
+  instanceId: string;
+  jobName: string;
+  folder: string;
+  clusterName: string;
+  namespace: string;
+}) =>
+  defHttp.get<{ items: { name: string; namespace: string; status: string }[]; exact: boolean }>({
+    url: Api.baselineRealtimeLogs,
+    params: { ...params, view: 'pods' },
+  });
 
 export interface JenkinsBuildAnalysis {
   buildNumber: number;
