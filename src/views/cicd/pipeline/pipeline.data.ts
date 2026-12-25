@@ -7,7 +7,7 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { RangeSetBuilder } from '@codemirror/state';
 import { foldService } from '@codemirror/language';
 import dayjs from 'dayjs';
-import { getLangColor, langOptions } from '../lang.data';
+import { langOptions } from '../lang.data';
 
 export const columns: BasicColumn[] = [
   {
@@ -28,7 +28,7 @@ export const columns: BasicColumn[] = [
     align: 'center',
     customRender: ({ text }) => {
       const lang = text || 'Vue';
-      return h(Tag, { color: getLangColor(lang), class: 'font-semibold rounded px-2' }, () => lang);
+      return h(Tag, { color: 'default' }, () => lang);
     },
   },
   {
@@ -60,6 +60,7 @@ export const searchFormSchema: FormSchema[] = [
     componentProps: {
       placeholder: '筛选适用语言',
       allowClear: true,
+      showSearch: true,
       options: [{ label: '全部语言', value: '' }, ...langOptions],
     },
   },
@@ -94,6 +95,7 @@ export const formSchema: FormSchema[] = [
     defaultValue: 'Vue',
     colProps: { span: 6 },
     componentProps: {
+      showSearch: true,
       options: langOptions,
     },
   },

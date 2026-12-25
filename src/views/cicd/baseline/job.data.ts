@@ -1,4 +1,4 @@
-import { getLangColor, langOptions } from '../lang.data';
+import { langOptions } from '../lang.data';
 import { BasicColumn, FormSchema } from '@/components/Table';
 import { h } from 'vue';
 import { Tag } from 'ant-design-vue';
@@ -36,7 +36,7 @@ export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
     width: 110,
     customRender: ({ text }) => {
       const lang = text || 'Java';
-      return h(Tag, { color: getLangColor(lang), class: 'font-semibold' }, () => lang);
+      return h(Tag, { color: 'default' }, () => lang);
     },
   },
   {
@@ -229,6 +229,7 @@ export const getSearchFormSchema = (
     componentProps: {
       placeholder: '技术语言栈',
       allowClear: true,
+      showSearch: true,
       options: langOptions,
     },
   },
@@ -444,6 +445,7 @@ export function getJobFormSchema(callbacks?: JobFormCallbacks): FormSchema[] {
       defaultValue: 'Java',
       colProps: { span: 8 },
       componentProps: {
+        showSearch: true,
         options: langOptions,
       },
     },
