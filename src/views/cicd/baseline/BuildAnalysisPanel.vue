@@ -4,22 +4,21 @@
   >
     <div class="flex items-center justify-between gap-2">
       <Space size="small" class="flex-wrap">
-        <template v-if="data.matched">
-          <Tag color="red" class="m-0">{{ data.category }}</Tag>
-          <span class="text-sm font-bold">可能的原因：{{ data.title }}</span>
-        </template>
-        <span v-else class="text-sm font-bold">没有匹配到已知错误，下面是最相关的日志</span>
+        <Tag :color="data.category === '无法判断' ? 'default' : 'red'" class="m-0">
+          {{ data.category }}
+        </Tag>
+        <span class="text-sm font-bold">{{ data.reason }}</span>
       </Space>
       <Button type="text" size="small" @click="emit('close')">收起</Button>
     </div>
     <div class="flex flex-wrap gap-x-6 gap-y-1 mt-2">
       <span v-if="data.stage">失败阶段：{{ data.stage }}</span>
-      <template v-if="data.matched">
-        <span>建议处理人：{{ data.owner }}</span>
-        <span>重新构建：{{ data.retry }}</span>
-      </template>
+      <span v-if="data.owner">建议处理人：{{ data.owner }}</span>
+      <span v-if="data.retry">重新构建：{{ data.retry }}</span>
     </div>
-    <div v-if="data.matched" class="mt-1">处理建议：{{ data.suggestion }}</div>
+    <div v-if="data.suggestion" class="mt-1 whitespace-pre-wrap"
+      >处理建议：{{ data.suggestion }}</div
+    >
     <div
       v-if="data.evidence.length"
       class="mt-2 max-h-48 overflow-auto rounded border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-950 py-1 font-mono"
@@ -34,10 +33,10 @@
         <span class="whitespace-pre-wrap break-all">{{ line.text }}</span>
       </div>
     </div>
+    <div v-else class="mt-2 text-amber-600">AI 没有给出能核对的日志行，请谨慎参考。</div>
     <div class="mt-1 text-gray-400">
-      按规则匹配得出，请以原始日志为准。密码、令牌等已隐藏。<span v-if="data.truncated"
-        >日志较长，只分析了末尾部分。</span
-      >
+      由 {{ data.model }} 分析，仅供参考，请以原始日志为准。
+      <span v-if="data.truncated">日志较长，只分析了失败位置附近的部分。</span>
     </div>
   </div>
 </template>

@@ -268,7 +268,7 @@
           <span class="text-xs text-gray-400 font-mono hidden md:inline">Offset: {{ logOffset }} bytes</span>
           <a-checkbox v-model:checked="autoScroll" class="text-xs">自动滚到底部</a-checkbox>
           <Button v-if="canAnalyze" size="small" type="primary" :loading="analyzing" @click="handleAnalyze">
-            失败分析
+            AI 分析
           </Button>
           <Button size="small" type="primary" ghost @click="fetchLogs(true)"> 手动刷新 </Button>
           <a-popconfirm v-if="isRunning || canceling" title="确认取消当前 Jenkins 构建任务？" ok-text="确认取消" cancel-text="暂不取消"

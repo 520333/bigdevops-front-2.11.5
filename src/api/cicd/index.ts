@@ -157,10 +157,10 @@ export const getJenkinsBuildLogs = (params: {
 export interface JenkinsBuildAnalysis {
   buildNumber: number;
   result: string;
-  matched: boolean;
+  model: string;
   stage: string;
   category: string;
-  title: string;
+  reason: string;
   owner: string;
   suggestion: string;
   retry: string;
@@ -168,7 +168,7 @@ export interface JenkinsBuildAnalysis {
   truncated: boolean;
 }
 
-// 分析构建失败的原因，和查看日志用同一个接口、同样的权限
+// 用 AI 分析构建失败的原因，和查看日志用同一个接口、同样的权限
 export const analyzeJenkinsBuild = (params: {
   instanceId: number;
   jobName: string;
@@ -179,7 +179,8 @@ export const analyzeJenkinsBuild = (params: {
   defHttp.get<JenkinsBuildAnalysis>({
     url: Api.getJenkinsBuildLogs,
     params: { ...params, view: 'analysis' },
-    timeout: 40 * 1000,
+    // 后端读日志最多 30 秒，调用模型最多 300 秒
+    timeout: 340 * 1000,
   });
 
 // 编辑专用：由在线连接直连远端拉起原生配置脚本文献
