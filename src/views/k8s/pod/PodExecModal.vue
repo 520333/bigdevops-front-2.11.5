@@ -35,10 +35,11 @@
           :options="shellOptions"
           @change="connectTerminal"
         />
-        <span :class="isConnected ? 'text-green-400' : 'text-red-400'">
-          ● 状态: {{ isConnected ? '已连接' : '已断开' }}
+        <span class="flex items-center gap-1.5 text-gray-300">
+          <span class="w-2 h-2 rounded-full" :class="STATUS[status].dot"></span>
+          {{ STATUS[status].label }}
         </span>
-        <a-button v-if="!isConnected" size="small" type="primary" @click="connectTerminal">重新连接</a-button>
+        <a-button v-if="status === 'closed'" size="small" type="primary" @click="connectTerminal">重新连接</a-button>
       </div>
       <div class="text-gray-400">
         提示: 输入 exit 可退出 Terminal 会话
@@ -71,7 +72,12 @@
   const emit = defineEmits(['update:open']);
 
   const visible = ref(false);
-  const isConnected = ref(false);
+  const STATUS = {
+    connecting: { label: '连接中', dot: 'bg-amber-500 animate-pulse' },
+    connected: { label: '已连接', dot: 'bg-green-500' },
+    closed: { label: '已断开', dot: 'bg-gray-400' },
+  };
+  const status = ref<keyof typeof STATUS>('closed');
   const activeContainer = ref('');
   const activeShell = ref('');
   const containerOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -159,10 +165,10 @@
     closeWs();
     if (!props.clusterName || !props.namespace || !props.podName) return;
 
-    if (term) {
-      term.clear();
-      term.writeln(`\x1b[33m正在建立 SPDY Exec 在线 Terminal 连接 ${activeShell.value ? `[Shell: ${activeShell.value}]` : '[Shell: 自动探测]'}...\x1b[0m`);
-    }
+    // 清空上次的内容，并恢复结束时隐藏的光标
+    term?.reset();
+    term?.write('\x1b[?25h');
+    status.value = 'connecting';
 
     const apiUrl = globSetting.apiUrl || '';
     let wsHost = '';
@@ -185,11 +191,9 @@
     ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {
-      isConnected.value = true;
-      if (term) {
-        term.writeln('\x1b[32m✔ 连接成功，Terminal 会话准备就绪。\x1b[0m\r\n');
-        handleResize();
-      }
+      status.value = 'connected';
+      handleResize();
+      term?.focus();
     };
 
     ws.onmessage = (event) => {
@@ -199,8 +203,10 @@
     };
 
     ws.onclose = (event) => {
-      isConnected.value = false;
+      status.value = 'closed';
       if (term) {
+        // 会话已经结束，隐藏光标，避免看起来还能输入
+        term.write('\x1b[?25l');
         // 1000 是 Shell 正常退出，其他代码说明连接被中途断开
         term.writeln(
           event.code === 1000
@@ -211,11 +217,8 @@
     };
 
     ws.onerror = (err) => {
+      // 之后一定会触发 onclose，由它提示
       console.error('WebSocket terminal 错误:', err);
-      isConnected.value = false;
-      if (term) {
-        term.writeln('\r\n\x1b[31mTerminal 连接异常。\x1b[0m');
-      }
     };
   }
 
@@ -230,7 +233,7 @@
       }
       ws = null;
     }
-    isConnected.value = false;
+    status.value = 'closed';
   }
 
   function handleCancel() {
