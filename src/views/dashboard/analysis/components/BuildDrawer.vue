@@ -84,6 +84,7 @@
       router.push({
         path: '/cicd/baseline',
         query: { instanceId: item.instanceId, name: item.name },
+        state: { applyQuery: true },
       });
     }
   }

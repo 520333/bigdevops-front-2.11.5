@@ -507,6 +507,7 @@ const [registerDrawer, { setDrawerProps, closeDrawer }] = useDrawerInner(async (
   } else {
     isFormInitializing.value = false;
     setFieldsValue({
+      projectName: data?.folder || '',
       lang: 'Java',
       gitBranch: 'main',
       deployEnv: 'dev',

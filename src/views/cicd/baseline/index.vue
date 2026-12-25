@@ -1,11 +1,24 @@
 <template>
-  <div>
+  <div class="flex items-start lt-lg:flex-col lt-lg:items-stretch">
+    <FolderPanel
+      :instanceId="selectedInstanceId"
+      :instanceOptions="instanceOptions"
+      :folder="folder"
+      :folders="folders"
+      @instance-change="handleInstanceChange"
+      @folder-change="handleFolderChange"
+    />
     <BasicTable
       @register="registerTable"
       :row-class-name="getRowClassName"
       @row-click="handleRowClick"
-      class="w-full cicd-baseline-table"
+      class="flex-1 min-w-0 cicd-baseline-table"
     >
+      <template #form-advanceBefore>
+        <a-button type="link" size="small" @click="showMore = !showMore">
+          {{ showMore ? '收起' : moreCount ? `更多 (${moreCount})` : '更多' }}
+        </a-button>
+      </template>
       <template #toolbar>
         <a-button type="primary" preIcon="ant-design:plus-outlined" :disabled="!selectedInstanceId"
           v-auth="'POST:/api/cicd/createJenkinsJob'" @click="handleCreateJob">
@@ -85,7 +98,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { useDrawer } from '@/components/Drawer';
@@ -93,7 +106,21 @@ import { useModal } from '@/components/Modal';
 import { getJenkinsInstanceList, getJenkinsJobList, deleteJenkinsJob } from '@/api/cicd';
 import { useMessage } from '@/hooks/web/useMessage';
 import { useUserStore } from '@/store/modules/user';
-import { columns, searchFormSchema } from './job.data';
+import { getColumns, getSearchFormSchema } from './job.data';
+import FolderPanel from './FolderPanel.vue';
+import {
+  ALL_FOLDERS,
+  FORM_FIELDS,
+  ROOT_FOLDER,
+  buildFolders,
+  getInitialFilter,
+  keepTabFilter,
+  matchFolder,
+  matchForm,
+  parseQuery,
+  saveFilter,
+} from './baselineFilter';
+import type { BaselineFilter } from './baselineFilter';
 import JobDrawer from './JobDrawer.vue';
 import BuildModal from './BuildModal.vue';
 import JobLogDrawer from './JobLogDrawer.vue';
@@ -107,10 +134,47 @@ const selectedInstanceId = ref<number | undefined>(undefined);
 const syncLoading = ref<boolean>(false);
 const instanceOptions = ref<any[]>([]);
 
+const route = useRoute();
+const { path: pagePath, fullPath: pageFullPath } = route;
+const initialFilter = getInitialFilter(route);
+
+// 当前实例的全部服务，目录和其他筛选都在本地完成
+const allJobs = ref<any[]>([]);
+const folder = ref(initialFilter.folder);
+const formFilter = ref<Partial<BaselineFilter>>({});
+const folders = computed(() =>
+  buildFolders(
+    allJobs.value,
+    allJobs.value.filter((job) => matchForm(job, formFilter.value)),
+  ),
+);
+const moreCount = computed(
+  () => [formFilter.value.gitRepo, formFilter.value.lang].filter(Boolean).length,
+);
+const showMore = ref(!!(initialFilter.gitRepo || initialFilter.lang));
+// 已经选定目录、下面也没有子目录时，目录列每行都一样，不用显示
+const showFolderColumn = computed(
+  () =>
+    folder.value === ALL_FOLDERS ||
+    folders.value.some((item) => item.value.startsWith(`${folder.value}/`)),
+);
+
+// 页面有缓存，切到其他页面后不再改地址，也不再自动刷新
+let isActive = true;
+let isFilling = false;
+
+function getFilter(): BaselineFilter {
+  return { instanceId: selectedInstanceId.value, folder: folder.value, ...formFilter.value };
+}
+
+function syncFilter() {
+  if (isActive && selectedInstanceId.value) saveFilter(pagePath, getFilter());
+}
+
 let pollBuildingTimer: any = null;
 
 function checkBuildingPolling(items: any[]) {
-  const hasBuilding = (items || []).some((item: any) => item.status === 'BUILDING');
+  const hasBuilding = isActive && (items || []).some((item: any) => item.status === 'BUILDING');
   if (hasBuilding) {
     if (!pollBuildingTimer) {
       pollBuildingTimer = setInterval(() => {
@@ -129,8 +193,10 @@ function stopBuildingPolling() {
   }
 }
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
+  isActive = false;
   stopBuildingPolling();
+  keepTabFilter(pageFullPath, getFilter());
 });
 
 const [registerCreateDrawer, { openDrawer: openCreateDrawer }] = useDrawer();
@@ -140,32 +206,44 @@ const [registerLogDrawer, { openDrawer: openLogDrawer }] = useDrawer();
 const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
   title: '服务基线列表',
   api: async (params) => {
-    if (!params?.instanceId) return [];
-    const res: any = await getJenkinsJobList({
-      instanceId: params.instanceId,
-      name: params.name,
-      projectName: params.projectName,
-      status: params.status,
-      gitRepo: params.gitRepo,
-      deployEnv: params.deployEnv,
-      lang: params.lang,
-      keyword: params.keyword,
-    });
-    return res?.items || res || [];
+    const instanceId = selectedInstanceId.value;
+    if (!instanceId) return [];
+    formFilter.value = Object.fromEntries(
+      FORM_FIELDS.map((key) => [key, params?.[key] || undefined]),
+    );
+    syncFilter();
+    if (!localOnly) {
+      const res: any = await getJenkinsJobList({ instanceId });
+      // 等待时切换了实例，旧结果不要
+      if (instanceId === selectedInstanceId.value) {
+        allJobs.value = (res?.items || res || []).map((item: any, idx: number) => ({
+          ...item,
+          id: item.id
+            ? String(item.id)
+            : `${item.projectName || item.folder || 'root'}/${item.name || idx}`,
+        }));
+        checkBuildingPolling(allJobs.value);
+        // 这个实例里没有原来的目录，回到全部
+        if (!folders.value.some((item) => item.value === folder.value)) {
+          folder.value = ALL_FOLDERS;
+          syncFilter();
+        }
+      }
+    }
+    return allJobs.value.filter(
+      (job) => matchFolder(job, folder.value) && matchForm(job, formFilter.value),
+    );
   },
-  afterFetch: (items: any[]) => {
-    checkBuildingPolling(items);
-    return (items || []).map((item: any, idx: number) => ({
-      ...item,
-      id: item.id
-        ? String(item.id)
-        : `${item.projectName || item.folder || 'root'}/${item.name || idx}`,
-    }));
-  },
-  columns,
+  immediate: false,
+  columns: getColumns(() => showFolderColumn.value),
   formConfig: {
-    labelWidth: 100,
-    schemas: searchFormSchema,
+    labelWidth: 80,
+    schemas: getSearchFormSchema(
+      () => showMore.value,
+      // 代码回填条件时也会触发下拉的 onChange，由 applyFilter 统一查询
+      () => !isFilling && getForm().submit(),
+    ),
+    showAdvancedButton: false,
     autoSubmitOnEnter: true,
   },
   useSearchForm: true,
@@ -192,26 +270,41 @@ const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
   scroll: { x: 'max-content' },
 });
 
-// 从工作台跳转过来时，地址里带有实例和服务名
-const route = useRoute();
-const pagePath = route.path;
+let localOnly = false;
 
-function getQueryInstanceId(): number | undefined {
-  const id = Number(route.query.instanceId);
-  return instanceOptions.value.some((item) => item.value === id) ? id : undefined;
+/** 只换目录时不用重新请求 */
+async function handleFolderChange(value: string) {
+  folder.value = value;
+  localOnly = true;
+  const loading = reload({ page: 1 });
+  localOnly = false;
+  await loading;
 }
 
-// 页面有缓存，再次从工作台跳转时更新筛选条件
-watch(
-  () => [route.query.instanceId, route.query.name],
-  async () => {
-    const id = getQueryInstanceId();
-    if (route.path !== pagePath || !id) return;
-    selectedInstanceId.value = id;
-    await getForm().setFieldsValue({ instanceId: id, name: route.query.name });
-    reload({ page: 1 });
-  },
-);
+function handleInstanceChange(value: number) {
+  selectedInstanceId.value = value;
+  allJobs.value = [];
+  reload({ page: 1 });
+}
+
+async function applyFilter(filter: BaselineFilter) {
+  const options = instanceOptions.value;
+  if (!options.length) return;
+  const isValid = options.some((item) => item.value === filter.instanceId);
+  const instanceId = isValid ? filter.instanceId : options[0].value;
+  if (instanceId !== selectedInstanceId.value) allJobs.value = [];
+  selectedInstanceId.value = instanceId;
+  folder.value = filter.folder;
+  isFilling = true;
+  try {
+    await getForm().setFieldsValue(
+      Object.fromEntries(FORM_FIELDS.map((key) => [key, filter[key]])),
+    );
+  } finally {
+    isFilling = false;
+  }
+  await reload({ page: 1 });
+}
 
 onMounted(async () => {
   try {
@@ -221,29 +314,27 @@ onMounted(async () => {
       label: `${item.name} (${item.env})`,
       value: item.id,
     }));
-
-    if (instanceOptions.value.length > 0) {
-      const defaultId = getQueryInstanceId() || instanceOptions.value[0].value;
-      selectedInstanceId.value = defaultId;
-      const form = getForm();
-      if (form) {
-        form.updateSchema({
-          field: 'instanceId',
-          componentProps: {
-            options: instanceOptions.value,
-            onChange: (val: number) => {
-              selectedInstanceId.value = val;
-              reload();
-            },
-          },
-        });
-        form.setFieldsValue({ instanceId: defaultId, name: route.query.name });
-      }
-      reload();
-    }
+    await applyFilter(initialFilter);
   } catch {
     // ignore
   }
+});
+
+onActivated(() => {
+  if (isActive) return;
+  isActive = true;
+  // 再次从工作台跳转过来时用新的条件，只是切换标签页则保持原样
+  if (window.history.state?.applyQuery) {
+    applyFilter(parseQuery(route.query));
+    return;
+  }
+  syncFilter();
+  checkBuildingPolling(allJobs.value);
+});
+
+onDeactivated(() => {
+  isActive = false;
+  stopBuildingPolling();
 });
 
 const activeRowId = ref<string>('');
@@ -282,6 +373,7 @@ function handleCreateJob() {
   openCreateDrawer(true, {
     isUpdate: false,
     instanceId: selectedInstanceId.value,
+    folder: folder.value === ROOT_FOLDER ? '' : folder.value,
   });
 }
 

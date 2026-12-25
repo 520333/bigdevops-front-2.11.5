@@ -1,14 +1,14 @@
 import { BasicColumn, FormSchema } from '@/components/Table';
 import { h } from 'vue';
 import { Tag } from 'ant-design-vue';
-import { getJenkinsPipelineList, getJobProjectOptions } from '@/api/cicd';
+import { getJenkinsPipelineList } from '@/api/cicd';
 import { getCodeGitServerList } from '@/api/code/server';
 import { getCodeGitRepoList, getRepoBranches } from '@/api/code/repo';
 import { getResourceEcsList, getK8sClusterList } from '@/api/demo/system';
 import { BUILD_STATUS, getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
 import dayjs from 'dayjs';
 
-export const columns: BasicColumn[] = [
+export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
   {
     title: '服务名',
     dataIndex: 'name',
@@ -17,10 +17,11 @@ export const columns: BasicColumn[] = [
     ellipsis: true,
   },
   {
-    title: '所属项目',
+    title: 'Jenkins 目录',
     dataIndex: 'projectName',
     key: 'projectName',
-    width: 110,
+    width: 120,
+    ifShow: showFolder,
     customRender: ({ record }) => {
       const val = record.projectName || record.folder;
       if (!val) return h('span', { class: 'text-gray-400 text-xs italic' }, '/');
@@ -163,82 +164,29 @@ export const columns: BasicColumn[] = [
   },
 ];
 
-export const searchFormSchema: FormSchema[] = [
-  {
-    field: 'instanceId',
-    label: 'Jenkins 实例',
-    component: 'Select',
-    required: true,
-    colProps: { span: 6 },
-    componentProps: {
-      placeholder: '请选择 Jenkins 实例',
-    },
-  },
+const FIELD_COL = { xs: 24, md: 12, xl: 6 };
+
+/** 常用的三项直接显示，其余点“更多”展开 */
+export const getSearchFormSchema = (
+  showMore: () => boolean,
+  submit: () => void,
+): FormSchema[] => [
   {
     field: 'name',
     label: '服务名',
     component: 'Input',
-    colProps: { span: 5 },
+    colProps: FIELD_COL,
     componentProps: {
       placeholder: '模糊搜索服务名称',
       allowClear: true,
     },
   },
   {
-    field: 'projectName',
-    label: '项目名称',
-    component: 'ApiSelect',
-    colProps: { span: 5 },
-    componentProps: ({ formActionType }) => ({
-      api: async () => {
-        try {
-          const res: any = await getJobProjectOptions();
-          const list: string[] = res?.projects || res?.result?.projects || [];
-          return list.map((item: string) => ({ label: item, value: item }));
-        } catch (e) {
-          console.error('[getJobProjectOptions error]', e);
-          return [];
-        }
-      },
-
-      labelField: 'label',
-      valueField: 'value',
-      placeholder: '选择项目空间',
-      showSearch: true,
-      allowClear: true,
-      optionFilterProp: 'label',
-      onChange: () => {
-        if (formActionType && formActionType.submit) {
-          formActionType.submit();
-        }
-      },
-    }),
-  },
-  {
-    field: 'status',
-    label: '构建状态',
-    component: 'Select',
-    colProps: { span: 4 },
-    componentProps: ({ formActionType }) => ({
-      placeholder: '状态筛选',
-      allowClear: true,
-      options: [
-        { label: '全部', value: '' },
-        ...Object.entries(BUILD_STATUS).map(([value, { label }]) => ({ label, value })),
-      ],
-      onChange: () => {
-        if (formActionType && formActionType.submit) {
-          formActionType.submit();
-        }
-      },
-    }),
-  },
-  {
     field: 'deployEnv',
     label: '部署环境',
     component: 'Select',
-    colProps: { span: 4 },
-    componentProps: ({ formActionType }) => ({
+    colProps: FIELD_COL,
+    componentProps: {
       placeholder: '选择部署环境',
       allowClear: true,
       options: [
@@ -249,18 +197,30 @@ export const searchFormSchema: FormSchema[] = [
         { label: 'pre | 预生产环境', value: 'pre' },
         { label: 'prod | 生产环境', value: 'prod' },
       ],
-      onChange: () => {
-        if (formActionType && formActionType.submit) {
-          formActionType.submit();
-        }
-      },
-    }),
+      onChange: submit,
+    },
+  },
+  {
+    field: 'status',
+    label: '构建状态',
+    component: 'Select',
+    colProps: FIELD_COL,
+    componentProps: {
+      placeholder: '状态筛选',
+      allowClear: true,
+      options: [
+        { label: '全部', value: '' },
+        ...Object.entries(BUILD_STATUS).map(([value, { label }]) => ({ label, value })),
+      ],
+      onChange: submit,
+    },
   },
   {
     field: 'gitRepo',
-    label: 'git地址',
+    label: 'Git 地址',
     component: 'Input',
-    colProps: { span: 6 },
+    colProps: FIELD_COL,
+    ifShow: showMore,
     componentProps: {
       placeholder: 'git 仓库模糊搜索',
       allowClear: true,
@@ -270,7 +230,8 @@ export const searchFormSchema: FormSchema[] = [
     field: 'lang',
     label: '语言',
     component: 'Select',
-    colProps: { span: 5 },
+    colProps: FIELD_COL,
+    ifShow: showMore,
     componentProps: {
       placeholder: '技术语言栈',
       allowClear: true,
@@ -470,12 +431,12 @@ export function getJobFormSchema(callbacks?: JobFormCallbacks): FormSchema[] {
     },
     {
       field: 'projectName',
-      label: '项目名称',
+      label: 'Jenkins 目录',
       component: 'Input',
-      helpMessage: 'Jenkins 下会基于该名称创建目录/Folder（若不填写则在根目录创建）',
+      helpMessage: '服务会创建在这个目录下，不填则放在根目录',
       colProps: { span: 8 },
       componentProps: {
-        placeholder: 'Git Group 名',
+        placeholder: '如 shop 或 shop/pay',
       },
     },
     {
