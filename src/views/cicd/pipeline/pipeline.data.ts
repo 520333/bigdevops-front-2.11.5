@@ -7,14 +7,7 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { RangeSetBuilder } from '@codemirror/state';
 import { foldService } from '@codemirror/language';
 import dayjs from 'dayjs';
-
-export const langOptions = [
-  { label: 'Vue/TS', value: 'Vue/TS' },
-  { label: 'Java', value: 'Java' },
-  { label: 'Go', value: 'Go' },
-  { label: 'Python', value: 'Python' },
-  { label: 'PHP', value: 'PHP' },
-];
+import { getLangColor, langOptions } from '../lang.data';
 
 export const columns: BasicColumn[] = [
   {
@@ -34,10 +27,8 @@ export const columns: BasicColumn[] = [
     width: 140,
     align: 'center',
     customRender: ({ text }) => {
-      const lang = text || 'Vue/TS';
-      const color =
-        lang === 'Java' ? 'orange' : lang === 'Vue/TS' ? 'green' : lang === 'Go' ? 'blue' : lang === 'Python' ? 'purple' : 'cyan';
-      return h(Tag, { color, class: 'font-semibold rounded px-2' }, () => lang);
+      const lang = text || 'Vue';
+      return h(Tag, { color: getLangColor(lang), class: 'font-semibold rounded px-2' }, () => lang);
     },
   },
   {
@@ -100,7 +91,7 @@ export const formSchema: FormSchema[] = [
     label: '适用语言栈',
     component: 'Select',
     required: true,
-    defaultValue: 'Vue/TS',
+    defaultValue: 'Vue',
     colProps: { span: 6 },
     componentProps: {
       options: langOptions,

@@ -1,3 +1,4 @@
+import { getLangColor, langOptions } from '../lang.data';
 import { BasicColumn, FormSchema } from '@/components/Table';
 import { h } from 'vue';
 import { Tag } from 'ant-design-vue';
@@ -32,17 +33,10 @@ export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
     title: '语言',
     dataIndex: 'lang',
     key: 'lang',
-    width: 85,
+    width: 110,
     customRender: ({ text }) => {
       const lang = text || 'Java';
-      const colorMap: Record<string, string> = {
-        Java: 'warning',
-        'Vue/TS': 'success',
-        Go: 'processing',
-        Python: 'purple',
-        Shell: 'cyan',
-      };
-      return h(Tag, { color: colorMap[lang] || 'default', class: 'font-semibold' }, () => lang);
+      return h(Tag, { color: getLangColor(lang), class: 'font-semibold' }, () => lang);
     },
   },
   {
@@ -235,13 +229,7 @@ export const getSearchFormSchema = (
     componentProps: {
       placeholder: '技术语言栈',
       allowClear: true,
-      options: [
-        { label: 'Java', value: 'Java' },
-        { label: 'Vue/TS', value: 'Vue/TS' },
-        { label: 'Go', value: 'Go' },
-        { label: 'Python', value: 'Python' },
-        { label: 'Shell', value: 'Shell' },
-      ],
+      options: langOptions,
     },
   },
 ];
@@ -456,13 +444,7 @@ export function getJobFormSchema(callbacks?: JobFormCallbacks): FormSchema[] {
       defaultValue: 'Java',
       colProps: { span: 8 },
       componentProps: {
-        options: [
-          { label: 'Java', value: 'Java' },
-          { label: 'Vue/TS', value: 'Vue/TS' },
-          { label: 'Go', value: 'Go' },
-          { label: 'Python', value: 'Python' },
-          { label: 'Shell', value: 'Shell' },
-        ],
+        options: langOptions,
       },
     },
     {

@@ -2,6 +2,7 @@ import { router } from '@/router';
 import type { RouteLocationNormalized } from 'vue-router';
 import { toRaw } from 'vue';
 import { useMultipleTabStore } from '@/store/modules/multipleTab';
+import { matchLang } from '../lang.data';
 
 /** 目录筛选的特殊值：空字符串是全部，/ 是没有放进任何目录的服务 */
 export const ALL_FOLDERS = '';
@@ -45,7 +46,7 @@ export function matchForm(job: Recordable, filter: Partial<BaselineFilter>) {
     includes(job.gitRepo, filter.gitRepo) &&
     (!filter.status || job.status === filter.status) &&
     (!filter.deployEnv || job.deployEnv === filter.deployEnv) &&
-    (!filter.lang || job.lang === filter.lang)
+    (!filter.lang || matchLang(job.lang, filter.lang))
   );
 }
 

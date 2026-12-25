@@ -125,7 +125,7 @@ const [registerDrawer, { setDrawerProps, closeDrawer }] = useDrawerInner(async (
     const record = data.record;
     setFieldsValue({
       name: record.name || '',
-      lang: record.lang || 'Vue/TS',
+      lang: record.lang || 'Vue',
       description: record.description || '',
     });
     pipelineScript.value = record.pipelineScript || defaultTemplateScript;
