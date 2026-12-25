@@ -154,6 +154,34 @@ export const getJenkinsBuildLogs = (params: {
   offset: number;
 }) => defHttp.get({ url: Api.getJenkinsBuildLogs, params });
 
+export interface JenkinsBuildAnalysis {
+  buildNumber: number;
+  result: string;
+  matched: boolean;
+  stage: string;
+  category: string;
+  title: string;
+  owner: string;
+  suggestion: string;
+  retry: string;
+  evidence: { no: number; text: string; hit: boolean }[];
+  truncated: boolean;
+}
+
+// 分析构建失败的原因，和查看日志用同一个接口、同样的权限
+export const analyzeJenkinsBuild = (params: {
+  instanceId: number;
+  jobName: string;
+  folder?: string;
+  projectName?: string;
+  buildNumber: number;
+}) =>
+  defHttp.get<JenkinsBuildAnalysis>({
+    url: Api.getJenkinsBuildLogs,
+    params: { ...params, view: 'analysis' },
+    timeout: 40 * 1000,
+  });
+
 // 编辑专用：由在线连接直连远端拉起原生配置脚本文献
 export const getJenkinsJobRemotePipeline = (params: {
   instanceId: number;

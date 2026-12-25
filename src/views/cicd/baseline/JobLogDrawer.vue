@@ -267,6 +267,9 @@
         <Space size="middle" align="center" class="shrink-0">
           <span class="text-xs text-gray-400 font-mono hidden md:inline">Offset: {{ logOffset }} bytes</span>
           <a-checkbox v-model:checked="autoScroll" class="text-xs">自动滚到底部</a-checkbox>
+          <Button v-if="canAnalyze" size="small" type="primary" :loading="analyzing" @click="handleAnalyze">
+            失败分析
+          </Button>
           <Button size="small" type="primary" ghost @click="fetchLogs(true)"> 手动刷新 </Button>
           <a-popconfirm v-if="isRunning || canceling" title="确认取消当前 Jenkins 构建任务？" ok-text="确认取消" cancel-text="暂不取消"
             @confirm="handleStopBuild">
@@ -277,6 +280,7 @@
     </template>
 
     <div class="bg-gray-950 p-2 h-[85vh] w-full flex flex-col box-border overflow-hidden">
+      <BuildAnalysisPanel v-if="analysis" :data="analysis" @close="analysis = null" />
       <!-- xterm 终端纯黑框 -->
       <div ref="terminalRef" class="w-full h-full flex-1 min-h-0"></div>
     </div>
@@ -284,7 +288,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onBeforeUnmount, nextTick } from 'vue';
+import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue';
 import {
   Tag,
   Checkbox as ACheckbox,
@@ -304,6 +308,8 @@ import {
   stopJenkinsBuild,
   getJenkinsJobBuildHistory,
   getJenkinsJobStageView,
+  analyzeJenkinsBuild,
+  type JenkinsBuildAnalysis,
   type JobBuildHistoryItem,
   type JobBuildParamKV,
   type JobCommitItem,
@@ -311,6 +317,7 @@ import {
 import { useMessage } from '@/hooks/web/useMessage';
 import { getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
 import dayjs from 'dayjs';
+import BuildAnalysisPanel from './BuildAnalysisPanel.vue';
 
 import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
@@ -410,6 +417,43 @@ function getBuildResultColor(res: string) {
   if (r === 'BUILDING' || r === 'IN_PROGRESS') return 'blue';
   if (r === 'ABORTED') return 'orange';
   return 'default';
+}
+
+const analysis = ref<JenkinsBuildAnalysis | null>(null);
+const analyzing = ref<boolean>(false);
+let analyzeSeq = 0;
+const canAnalyze = computed(
+  () =>
+    !isRunning.value &&
+    buildNumber.value > 0 &&
+    ['FAILURE', 'UNSTABLE', 'ABORTED'].includes(buildResult.value),
+);
+
+// 换了任务或构建号，之前的分析就不再适用
+function resetAnalysis() {
+  analyzeSeq++;
+  analysis.value = null;
+  analyzing.value = false;
+}
+watch([instanceId, folder, jobName, buildNumber], resetAnalysis);
+
+async function handleAnalyze() {
+  const seq = ++analyzeSeq;
+  analyzing.value = true;
+  try {
+    const res = await analyzeJenkinsBuild({
+      instanceId: instanceId.value,
+      jobName: jobName.value,
+      folder: folder.value,
+      projectName: projectName.value,
+      buildNumber: buildNumber.value,
+    });
+    if (seq === analyzeSeq) analysis.value = res;
+  } catch {
+    // 请求封装里已经提示过错误
+  } finally {
+    if (seq === analyzeSeq) analyzing.value = false;
+  }
 }
 
 let term: Terminal | null = null;
@@ -777,6 +821,7 @@ function stopTimer() {
 }
 
 function handleClose() {
+  resetAnalysis();
   stopTimer();
   stopSpinnerAnimation();
   window.removeEventListener('resize', handleResize);
