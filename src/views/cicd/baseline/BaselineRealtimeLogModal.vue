@@ -331,7 +331,7 @@ async function open(record: any, instanceId?: number) {
   const rawJobName = record?.name || record?.jobName || 'app';
   const pureServiceName = rawJobName.includes('/') ? rawJobName.split('/').pop()! : rawJobName;
 
-  customContainerName.value = pureServiceName;
+  customContainerName.value = record?.containerName || pureServiceName;
   customLogPath.value = record?.logPath || `/data/logs/${pureServiceName}/${pureServiceName}.log`;
 
   // 4. 初始化 K8s 参数
