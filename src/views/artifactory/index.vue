@@ -1,6 +1,6 @@
 <template>
   <PageWrapper title="制品与配置文件管理" content="在线管理项目下的 k8s yaml、Dockerfile、compose.yml、nginx.conf、sh 脚本及编译产物 jar 包">
-    <div class="bg-white p-4 rounded-md shadow-sm mb-4">
+    <div class="plain-panel bg-white p-4 rounded-md shadow-sm mb-4">
       <Space wrap>
         <span class="font-bold">选择项目 / 仓库:</span>
         <Select :value="selectedProject" style="width: 280px" :options="repoOptions" :loading="loadingRepos"

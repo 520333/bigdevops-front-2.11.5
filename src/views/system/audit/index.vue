@@ -1,7 +1,7 @@
 <template>
   <PageWrapper dense contentFullHeight contentClass="flex flex-col">
     <!-- 顶部 Tabs 切换导航 -->
-    <div class="bg-white px-4 pt-2 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+    <div class="plain-panel bg-white px-4 pt-2 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
       <Tabs v-model:activeKey="activeTab" :tabBarStyle="{ margin: 0 }">
         <TabPane key="auditLog" tab="操作日志" />
         <TabPane key="loginLog" tab="登录日志" />

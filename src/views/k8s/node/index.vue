@@ -4,7 +4,7 @@
       <!-- 左侧集群侧边栏 -->
       <div
         v-show="showSidebar"
-        class="w-64 bg-white dark:bg-gray-800 p-4 rounded-md shadow-sm h-full flex flex-col border border-gray-100 dark:border-gray-700 transition-all duration-300 flex-shrink-0"
+        class="plain-panel w-64 bg-white dark:bg-gray-800 p-4 rounded-md shadow-sm h-full flex flex-col border border-gray-100 dark:border-gray-700 transition-all duration-300 flex-shrink-0"
       >
         <!-- 头部标题与操控按钮 -->
         <div class="flex justify-between items-center mb-3 pb-2 border-b border-gray-100 dark:border-gray-700">
@@ -43,7 +43,7 @@
       </div>
 
       <!-- 右侧 Node 节点表格数据 -->
-      <div class="flex-1 overflow-hidden bg-white dark:bg-gray-800 p-4 rounded-md shadow-sm border border-gray-100 dark:border-gray-700">
+      <div class="plain-panel flex-1 overflow-hidden bg-white dark:bg-gray-800 p-4 rounded-md shadow-sm border border-gray-100 dark:border-gray-700">
         <BasicTable @register="registerTable">
           <template #toolbar>
             <a-button v-if="!showSidebar" @click="showSidebar = true">

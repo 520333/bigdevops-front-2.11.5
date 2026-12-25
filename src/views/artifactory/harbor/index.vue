@@ -4,7 +4,7 @@
     content="统一纳管 Harbor 容器镜像仓库，在线查看项目、服务镜像列表、版本标签 (Tags) 与一键复制 Docker Pull 命令"
   >
     <!-- 顶部操作栏 -->
-    <Card class="mb-4" :bordered="false">
+    <Card class="plain-panel mb-4" :bordered="false">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <Space wrap :size="16">
           <div class="flex items-center gap-2">

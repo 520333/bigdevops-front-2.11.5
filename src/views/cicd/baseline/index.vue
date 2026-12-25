@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-start lt-lg:flex-col lt-lg:items-stretch">
+  <div class="flex items-start lt-lg:flex-col lt-lg:items-stretch cicd-baseline">
     <FolderPanel
       :instanceId="selectedInstanceId"
       :instanceOptions="instanceOptions"
@@ -244,6 +244,7 @@ const [registerTable, { reload, getForm, setSelectedRowKeys }] = useTable({
       () => !isFilling && getForm().submit(),
     ),
     showAdvancedButton: false,
+    actionColOptions: { span: undefined, flex: 'auto' },
     autoSubmitOnEnter: true,
   },
   useSearchForm: true,
@@ -483,6 +484,23 @@ async function handleManualSync() {
 </script>
 
 <style lang="less" scoped>
+html:not([data-skin='classic']) .cicd-baseline {
+  position: relative;
+  min-height: 100%;
+
+  // 目录和列表之间的竖线，和页面一样高
+  @media (min-width: 992px) {
+    &::before {
+      content: '';
+      position: absolute;
+      top: 16px;
+      bottom: 16px;
+      left: 232px;
+      border-left: 1px solid var(--border-color);
+    }
+  }
+}
+
 .cicd-baseline-table {
   :deep(.ant-table-thead > tr > th) {
     white-space: nowrap !important;

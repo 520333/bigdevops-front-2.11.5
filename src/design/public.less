@@ -53,3 +53,23 @@
     background-color: @primary-color;
   }
 }
+
+// =================================
+// ==============plain panel========
+// =================================
+// 筛选栏、标签栏、页头这类辅助区域：Claude 风格下直接放在页面底色上，不铺白色
+html:not([data-skin='classic']) {
+  .plain-panel {
+    border-color: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+
+    .ant-menu {
+      background-color: transparent;
+    }
+  }
+
+  .ant-page-header {
+    background-color: transparent;
+  }
+}

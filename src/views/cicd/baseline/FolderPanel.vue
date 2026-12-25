@@ -134,6 +134,29 @@
     }
   }
 
+  // Claude 风格：不铺白色，用一条竖线和列表分开
+  html:not([data-skin='classic']) .folder-panel {
+    padding-top: 0;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  html:not([data-skin='classic']) .folder-panel__item {
+    &:hover,
+    &:focus-visible {
+      background-color: var(--shell-hover-color);
+    }
+
+    &.is-active {
+      background-color: var(--primary-soft);
+      color: var(--primary-color);
+    }
+
+    &.is-active .folder-panel__count {
+      color: inherit;
+    }
+  }
+
   @media (max-width: 991px) {
     .folder-panel {
       position: static;

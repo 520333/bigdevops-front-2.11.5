@@ -340,12 +340,6 @@
     max-width: 100%;
     height: 100%;
 
-    &-row__striped {
-      td {
-        background-color: @app-content-background !important;
-      }
-    }
-
     &-form-container {
       padding: 16px;
 
@@ -433,6 +427,40 @@
     &--inset {
       .ant-table-wrapper {
         padding: 0;
+      }
+    }
+  }
+
+  // 经典蓝：隔行变色
+  html[data-skin='classic'] .@{prefix-cls}-row__striped td {
+    background-color: @app-content-background !important;
+  }
+
+  // Claude 风格：筛选栏直接放在页面底色上，只有表格是白色，行之间用细横线分隔
+  html:not([data-skin='classic']) .@{prefix-cls} {
+    &-form-container .ant-form {
+      margin-bottom: 8px;
+      padding: 0;
+      background-color: transparent;
+    }
+
+    &-form-container > .ant-table-wrapper {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    .ant-table.ant-table-bordered > .ant-table-container {
+      border-inline-start: none !important;
+
+      th,
+      td {
+        border-inline-end: none !important;
+      }
+
+      // 固定列、表头分隔线
+      th::before,
+      .ant-table-cell-fix-right-first::after {
+        border-inline-end: none !important;
       }
     }
   }

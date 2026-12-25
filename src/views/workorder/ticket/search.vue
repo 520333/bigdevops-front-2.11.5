@@ -1,6 +1,6 @@
 <template>
   <div class="p-4 bg-gray-50 dark:bg-zinc-950 h-full flex flex-col">
-    <div class="mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 dark:border-zinc-800">
+    <div class="plain-panel mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 dark:border-zinc-800">
       <a-radio-group v-model:value="currentQueryModel" @change="handleModeChange" button-style="solid">
         <a-radio-button value="mine">我发起的</a-radio-button>
         <a-radio-button value="all">全部工单</a-radio-button>
