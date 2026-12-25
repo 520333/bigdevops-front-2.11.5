@@ -528,6 +528,11 @@ async function handleManualSync() {
 </script>
 
 <style lang="less" scoped>
+html:not([data-skin='classic']) .cicd-baseline-table :deep(.ant-table-wrapper) {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
 html:not([data-skin='classic']) .cicd-baseline {
   position: relative;
   min-height: 100%;
@@ -546,6 +551,13 @@ html:not([data-skin='classic']) .cicd-baseline {
 }
 
 .cicd-baseline-table {
+  // 公共表格只在带搜索表单时才有外边距，这里没有表单，自己补上
+  padding: 16px;
+
+  :deep(.ant-table-wrapper) {
+    padding: 12px 16px;
+  }
+
   :deep(.ant-table-thead > tr > th) {
     white-space: nowrap !important;
   }

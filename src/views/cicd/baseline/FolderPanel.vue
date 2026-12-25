@@ -100,6 +100,8 @@
       border-radius: 6px;
       background: transparent;
       color: @text-color-base;
+      font-size: 14px;
+      line-height: 22px;
       text-align: left;
       cursor: pointer;
 
