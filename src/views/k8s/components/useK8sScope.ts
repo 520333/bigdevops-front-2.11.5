@@ -2,23 +2,28 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { getClusterForSelect, getK8sNamespaceList } from '@/api/demo/system';
 
 const STORAGE_KEY = 'K8S_SCOPE';
+const DEFAULT_NAMESPACE = 'default';
 const ALL = { label: '全部命名空间', value: '' };
 
 interface Scope {
   cluster: string;
-  namespace: string;
+  /** 没有值表示还没选过，空字符串表示选了全部 */
+  namespace?: string;
 }
 
 /** 上次选择的集群和命名空间，各个 K8s 页面共用，切换页面时不用重新选 */
 export function getLastScope(): Scope {
   try {
-    return { cluster: '', namespace: '', ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}') };
+    return { cluster: '', ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}') };
   } catch {
-    return { cluster: '', namespace: '' };
+    return { cluster: '' };
   }
 }
 
-export function saveScope(cluster: string, namespace = '') {
+/** 不传命名空间时，同一个集群保留之前选的，换了集群就不保留 */
+export function saveScope(cluster: string, namespace?: string) {
+  const last = getLastScope();
+  if (cluster === last.cluster) namespace ??= last.namespace;
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ cluster, namespace }));
 }
 
@@ -39,7 +44,7 @@ export function useK8sScope({ initial = {}, clear, load }: Options) {
   let left = false;
   onUnmounted(() => (left = true));
 
-  async function loadNamespaces(want = '') {
+  async function loadNamespaces(want = DEFAULT_NAMESPACE) {
     const cluster = selectedCluster.value;
     let list: string[] = [];
     try {
@@ -50,12 +55,16 @@ export function useK8sScope({ initial = {}, clear, load }: Options) {
     }
     if (cluster !== selectedCluster.value || left) return false;
     namespaceOptions.value = [ALL, ...list.map((ns) => ({ label: ns, value: ns }))];
-    selectedNamespace.value = list.includes(want) ? want : '';
+    // 第一次打开默认 default；选过全部时 want 是空字符串；集群里没有 default 时显示全部
+    selectedNamespace.value =
+      want && ([want, DEFAULT_NAMESPACE].find((ns) => list.includes(ns)) || '');
     return true;
   }
 
   async function refresh() {
-    saveScope(selectedCluster.value, selectedNamespace.value);
+    // 命名空间列表没加载出来时显示的全部不是用户选的，不记住
+    const loaded = namespaceOptions.value.length > 1;
+    saveScope(selectedCluster.value, loaded ? selectedNamespace.value : undefined);
     await load();
   }
 

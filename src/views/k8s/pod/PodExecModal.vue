@@ -5,7 +5,8 @@
     width="80%"
     :footer="null"
     :destroyOnClose="true"
-    :maskClosable="true"
+    :maskClosable="false"
+    :keyboard="false"
     @cancel="handleCancel"
     @afterClose="handleClose"
   >
@@ -34,7 +35,10 @@
           :options="shellOptions"
           @change="connectTerminal"
         />
-        <span class="text-green-400">● 状态: {{ isConnected ? '已连接' : '网络已断开' }}</span>
+        <span :class="isConnected ? 'text-green-400' : 'text-red-400'">
+          ● 状态: {{ isConnected ? '已连接' : '已断开' }}
+        </span>
+        <a-button v-if="!isConnected" size="small" type="primary" @click="connectTerminal">重新连接</a-button>
       </div>
       <div class="text-gray-400">
         提示: 输入 exit 可退出 Terminal 会话
@@ -47,7 +51,7 @@
 
 <script lang="ts" setup>
   import { ref, nextTick, watch, onUnmounted } from 'vue';
-  import { Modal as AModal, Select as ASelect } from 'ant-design-vue';
+  import { Button as AButton, Modal as AModal, Select as ASelect } from 'ant-design-vue';
   import { Terminal } from 'xterm';
   import { FitAddon } from 'xterm-addon-fit';
   import 'xterm/css/xterm.css';
@@ -194,10 +198,15 @@
       }
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       isConnected.value = false;
       if (term) {
-        term.writeln('\r\n\x1b[31mTerminal 会话已断开。\x1b[0m');
+        // 1000 是 Shell 正常退出，其他代码说明连接被中途断开
+        term.writeln(
+          event.code === 1000
+            ? '\r\n\x1b[33m会话已结束。\x1b[0m'
+            : `\r\n\x1b[31m连接中断（代码 ${event.code}），可以点击“重新连接”。\x1b[0m`,
+        );
       }
     };
 
