@@ -14,19 +14,30 @@
       @row-click="handleRowClick"
       class="flex-1 min-w-0 cicd-baseline-table"
     >
-      <template #form-advanceBefore>
-        <a-button type="link" size="small" @click="showMore = !showMore">
-          {{ showMore ? '收起' : moreCount ? `更多 (${moreCount})` : '更多' }}
-        </a-button>
+      <template #tableTitle>
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="mr-3 text-base font-semibold">服务基线</span>
+          <button v-for="item in statusTabs" :key="item.value" type="button" class="status-tab"
+            :class="{ 'is-active': item.value === (formFilter.status || '') }"
+            :aria-pressed="item.value === (formFilter.status || '')" @click="setFilter({ status: item.value })">
+            {{ item.label }} <span :style="{ color: item.color }">{{ item.count }}</span>
+          </button>
+        </div>
       </template>
       <template #toolbar>
+        <Input :value="formFilter.name" class="!w-44" placeholder="搜索服务名或仓库" allow-clear
+          @change="(e) => setFilter({ name: e.target.value })" />
+        <Select :value="formFilter.deployEnv" class="w-28" placeholder="环境" allow-clear :options="ENV_OPTIONS"
+          :dropdown-match-select-width="false" @change="(value: any) => setFilter({ deployEnv: value })" />
+        <Select :value="formFilter.lang" class="w-28" placeholder="语言" allow-clear show-search :options="langOptions"
+          @change="(value: any) => setFilter({ lang: value })" />
+        <a-button :disabled="!selectedInstanceId" :loading="syncLoading" title="从 Jenkins 同步任务"
+          v-auth="['POST:/api/cicd/createJenkinsJob', 'POST:/api/cicd/updateJenkinsJob']" @click="handleManualSync">
+          同步
+        </a-button>
         <a-button type="primary" preIcon="ant-design:plus-outlined" :disabled="!selectedInstanceId"
           v-auth="'POST:/api/cicd/createJenkinsJob'" @click="handleCreateJob">
-          新增服务基线
-        </a-button>
-        <a-button :disabled="!selectedInstanceId" :loading="syncLoading" preIcon="ant-design:sync-outlined"
-          v-auth="['POST:/api/cicd/createJenkinsJob', 'POST:/api/cicd/updateJenkinsJob']" @click="handleManualSync">
-          同步远程任务
+          新增
         </a-button>
       </template>
 
@@ -34,7 +45,7 @@
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'action'">
           <div @click="highlightRow(record)">
-            <TableAction :actions="[
+            <TableAction :max-visible="3" :divider="false" :actions="[
               {
                 label: '构建',
                 tooltip:
@@ -104,13 +115,17 @@
 <script lang="ts" setup>
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { Input, Select } from 'ant-design-vue';
+import { debounce } from 'lodash-es';
 import { BasicTable, useTable, TableAction } from '@/components/Table';
 import { useDrawer } from '@/components/Drawer';
 import { useModal } from '@/components/Modal';
 import { getJenkinsInstanceList, getJenkinsJobList, deleteJenkinsJob } from '@/api/cicd';
 import { useMessage } from '@/hooks/web/useMessage';
 import { useUserStore } from '@/store/modules/user';
-import { getColumns, getSearchFormSchema } from './job.data';
+import { BUILD_STATUS } from '@/views/dashboard/analysis/dashboard.data';
+import { langOptions } from '../lang.data';
+import { ENV_OPTIONS, getColumns } from './job.data';
 import FolderPanel from './FolderPanel.vue';
 import {
   ALL_FOLDERS,
@@ -118,6 +133,7 @@ import {
   ROOT_FOLDER,
   buildFolders,
   getInitialFilter,
+  getJobStatus,
   keepTabFilter,
   matchFolder,
   matchForm,
@@ -152,10 +168,26 @@ const folders = computed(() =>
     allJobs.value.filter((job) => matchForm(job, formFilter.value)),
   ),
 );
-const moreCount = computed(
-  () => [formFilter.value.gitRepo, formFilter.value.lang].filter(Boolean).length,
-);
-const showMore = ref(!!(initialFilter.gitRepo || initialFilter.lang));
+// 失败和构建中一直显示，其他状态有服务时才显示
+const statusTabs = computed(() => {
+  const jobs = allJobs.value.filter(
+    (job) =>
+      matchFolder(job, folder.value) && matchForm(job, { ...formFilter.value, status: undefined }),
+  );
+  const tabs = Object.entries(BUILD_STATUS).map(([value, { label, color }]) => ({
+    value,
+    label,
+    color,
+    count: jobs.filter((job) => getJobStatus(job) === value).length,
+  }));
+  return [
+    { value: '', label: '全部', color: undefined, count: jobs.length },
+    ...tabs.filter(
+      ({ value, count }) =>
+        count || ['FAILURE', 'BUILDING', formFilter.value.status].includes(value),
+    ),
+  ];
+});
 // 已经选定目录、下面也没有子目录时，目录列每行都一样，不用显示
 const showFolderColumn = computed(
   () =>
@@ -165,7 +197,6 @@ const showFolderColumn = computed(
 
 // 页面有缓存，切到其他页面后不再改地址，也不再自动刷新
 let isActive = true;
-let isFilling = false;
 
 function getFilter(): BaselineFilter {
   return { instanceId: selectedInstanceId.value, folder: folder.value, ...formFilter.value };
@@ -236,6 +267,7 @@ async function refreshSilently() {
 onBeforeUnmount(() => {
   isActive = false;
   requestId++;
+  reloadLater.cancel();
   stopBuildingPolling();
   keepTabFilter(pageFullPath, getFilter());
 });
@@ -246,15 +278,11 @@ const [registerLogDrawer, { openDrawer: openLogDrawer }] = useDrawer();
 
 const [
   registerTable,
-  { reload, getForm, setSelectedRowKeys, getDataSource, setTableData, setPagination },
+  { reload, getDataSource, setTableData, setPagination },
 ] = useTable({
-  title: '服务基线列表',
-  api: async (params) => {
+  api: async () => {
     const instanceId = selectedInstanceId.value;
     if (!instanceId) return [];
-    formFilter.value = Object.fromEntries(
-      FORM_FIELDS.map((key) => [key, params?.[key] || undefined]),
-    );
     syncFilter();
     if (!localOnly) {
       const id = ++requestId;
@@ -267,50 +295,47 @@ const [
   },
   immediate: false,
   columns: getColumns(() => showFolderColumn.value),
-  formConfig: {
-    labelWidth: 80,
-    schemas: getSearchFormSchema(
-      () => showMore.value,
-      // 代码回填条件时也会触发下拉的 onChange，由 applyFilter 统一查询
-      () => !isFilling && getForm().submit(),
-    ),
-    showAdvancedButton: false,
-    actionColOptions: { span: undefined, flex: 'auto' },
-    autoSubmitOnEnter: true,
-  },
-  useSearchForm: true,
+  useSearchForm: false,
   showTableSetting: true,
-  bordered: true,
+  tableSetting: { size: false, fullScreen: false },
   showIndexColumn: false,
   canResize: false,
   rowKey: 'id',
   rowClassName: getRowClassName,
-  rowSelection: {
-    type: 'radio',
-  },
-  clickToRowSelect: true,
   pagination: {
     pageSize: 20,
     showQuickJumper: true,
   },
   actionColumn: {
-    width: 190,
+    width: 245,
     title: '操作',
     dataIndex: 'action',
     key: 'action',
   },
-  scroll: { x: 'max-content' },
+  tableLayout: 'fixed',
+  scroll: { x: 1350 },
 });
 
 let localOnly = false;
 
-/** 只换目录时不用重新请求 */
-async function handleFolderChange(value: string) {
-  folder.value = value;
+/** 只换目录或筛选条件时不用重新请求 */
+async function reloadLocal() {
   localOnly = true;
   const loading = reload({ page: 1 });
   localOnly = false;
   await loading;
+}
+
+function handleFolderChange(value: string) {
+  folder.value = value;
+  reloadLocal();
+}
+
+const reloadLater = debounce(reloadLocal, 200);
+
+function setFilter(filter: Partial<BaselineFilter>) {
+  formFilter.value = { ...formFilter.value, ...filter };
+  reloadLater();
 }
 
 function handleInstanceChange(value: number) {
@@ -327,14 +352,7 @@ async function applyFilter(filter: BaselineFilter) {
   if (instanceId !== selectedInstanceId.value) allJobs.value = [];
   selectedInstanceId.value = instanceId;
   folder.value = filter.folder;
-  isFilling = true;
-  try {
-    await getForm().setFieldsValue(
-      Object.fromEntries(FORM_FIELDS.map((key) => [key, filter[key]])),
-    );
-  } finally {
-    isFilling = false;
-  }
+  formFilter.value = Object.fromEntries(FORM_FIELDS.map((key) => [key, filter[key]]));
   await reload({ page: 1 });
 }
 
@@ -386,11 +404,6 @@ function highlightRow(record: Recordable) {
     ? String(record.id)
     : `${record.projectName || record.folder || 'root'}/${record.name || ''}`;
   activeRowId.value = key;
-  try {
-    setSelectedRowKeys([key]);
-  } catch {
-    // ignore
-  }
 }
 
 function handleRowClick(record: Recordable) {
@@ -537,16 +550,31 @@ html:not([data-skin='classic']) .cicd-baseline {
     white-space: nowrap !important;
   }
 
-  // 1. 安全隐蔽选择列，避免破坏 Ant Design 内部 colgroup 布局与 DOM 同步
-  :deep(.ant-table-selection-column),
-  :deep(.ant-table-selection-col) {
-    visibility: hidden !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    border-right: none !important;
+  // 屏幕窄时标题和筛选换行
+  :deep(.ant-table-title .flex) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.status-tab {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: @text-color-secondary;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: rgb(127 127 127 / 10%);
+  }
+
+  &.is-active {
+    background-color: rgb(127 127 127 / 16%);
+    color: @text-color-base;
+    font-weight: 600;
   }
 }
 </style>

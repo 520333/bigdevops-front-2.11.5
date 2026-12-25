@@ -1,49 +1,60 @@
 import { langOptions } from '../lang.data';
 import { BasicColumn, FormSchema } from '@/components/Table';
 import { h } from 'vue';
-import { Tag } from 'ant-design-vue';
+import { Badge } from 'ant-design-vue';
 import { getJenkinsPipelineList } from '@/api/cicd';
 import { getCodeGitServerList } from '@/api/code/server';
 import { getCodeGitRepoList, getRepoBranches } from '@/api/code/repo';
 import { getResourceEcsList, getK8sClusterList } from '@/api/demo/system';
-import { BUILD_STATUS, getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
+import { getBuildStatus } from '@/views/dashboard/analysis/dashboard.data';
 import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/zh-cn';
+import { getJobStatus } from './baselineFilter';
+
+dayjs.extend(relativeTime);
+
+/** 文字超出时省略，悬停显示完整内容 */
+const text = (value: string, className = '', title = value) =>
+  h('span', { class: className, title }, value);
+const GRAY = 'text-gray-500 dark:text-gray-400';
+const EMPTY = () => h('span', { class: 'text-gray-400' }, '-');
+
+const getRepoName = (repo: string) => repo.replace(/\/+$/, '').split(/[/:]/).pop()!.replace(/\.git$/, '');
+
+/** 一个月内显示“10 分钟前”，更早的显示日期 */
+function formatBuildTime(time: dayjs.Dayjs) {
+  return dayjs().diff(time, 'day') < 30
+    ? time.locale('zh-cn').fromNow()
+    : time.format('YYYY-MM-DD');
+}
 
 export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
   {
     title: '服务名',
     dataIndex: 'name',
     key: 'name',
-    width: 350,
+    width: 220,
+    align: 'left',
     ellipsis: true,
+    customRender: ({ record }) => text(record.name, 'font-semibold'),
   },
   {
-    title: 'Jenkins 目录',
+    title: '目录',
     dataIndex: 'projectName',
     key: 'projectName',
-    width: 120,
-    ifShow: showFolder,
-    customRender: ({ record }) => {
-      const val = record.projectName || record.folder;
-      if (!val) return h('span', { class: 'text-gray-400 text-xs italic' }, '/');
-      return h(Tag, { color: 'cyan', class: 'font-semibold' }, () => `${val}`);
-    },
-  },
-  {
-    title: '语言',
-    dataIndex: 'lang',
-    key: 'lang',
     width: 110,
-    customRender: ({ text }) => {
-      const lang = text || 'Java';
-      return h(Tag, { color: 'default' }, () => lang);
-    },
+    align: 'left',
+    ellipsis: true,
+    ifShow: showFolder,
+    customRender: ({ record }) => text(record.projectName || record.folder || '/', GRAY),
   },
   {
-    title: '部署环境',
+    title: '环境',
     dataIndex: 'deployEnv',
     key: 'deployEnv',
-    width: 100,
+    width: 75,
+    align: 'left',
     sorter: (a: any, b: any) => {
       // 按照环境生命周期权重排序 (dev -> test -> stage -> uat -> pre -> prod)，其余按字母序排
       const envWeight: Record<string, number> = {
@@ -59,180 +70,99 @@ export const getColumns = (showFolder: () => boolean): BasicColumn[] => [
       if (orderA !== orderB) return orderA - orderB;
       return (a.deployEnv || '').localeCompare(b.deployEnv || '');
     },
-    customRender: ({ text }) => {
-      const env = text || '';
-      if (!env) return h('span', { class: 'text-gray-400 text-xs italic' }, '-');
-      const colorMap: Record<string, string> = {
-        dev: 'processing',
-        test: 'warning',
-        stage: 'gold',
-        uat: 'purple',
-        pre: 'cyan',
-        prod: 'success',
-      };
-      return h(Tag, { color: colorMap[env] || 'default', class: 'font-semibold' }, () => env);
+    // 只有生产环境标红，提醒操作时注意
+    customRender: ({ record }) => {
+      const env = record.deployEnv;
+      if (!env) return EMPTY();
+      const isProd = env.toLowerCase() === 'prod';
+      return text(env, isProd ? 'font-semibold text-red-600 dark:text-red-400' : GRAY);
     },
   },
   {
-    title: '部署类型',
+    title: '部署',
     dataIndex: 'deployType',
     key: 'deployType',
-    width: 100,
+    width: 70,
+    align: 'left',
     customRender: ({ record }) => {
-      const type = (record?.deployType || 'bin').toLowerCase();
-      const label = type === 'k8s' ? 'k8s' : type === 'docker' ? 'docker' : '主机';
-      return h(
-        Tag,
-        { color: 'default', class: 'font-medium rounded px-2 text-gray-700 dark:text-gray-200' },
-        () => label,
-      );
+      const type = (record.deployType || 'bin').toLowerCase();
+      return text(['k8s', 'docker'].includes(type) ? type : '主机', GRAY);
     },
   },
   {
-    title: '代码仓库',
+    title: '语言',
+    dataIndex: 'lang',
+    key: 'lang',
+    width: 95,
+    align: 'left',
+    customRender: ({ record }) => text(record.lang || 'Java', GRAY),
+  },
+  {
+    title: '仓库',
     dataIndex: 'gitRepo',
     key: 'gitRepo',
-    minWidth: 220,
+    width: 170,
     align: 'left',
     ellipsis: true,
-    customRender: ({ text }) => {
-      if (!text) return h('span', { class: 'text-gray-400 text-xs italic' }, '-');
-      return text;
-    },
+    customRender: ({ record }) =>
+      record.gitRepo ? text(getRepoName(record.gitRepo), GRAY, record.gitRepo) : EMPTY(),
   },
   {
-    title: '最后构建分支',
-    dataIndex: 'gitBranch',
-    key: 'gitBranch',
-    width: 130,
-    customRender: ({ text }) => {
-      const branch = text || 'main';
-      return h(Tag, { color: 'default' }, () => `${branch}`);
-    },
-  },
-  {
-    title: '最后构建号',
-    dataIndex: 'count',
-    key: 'count',
-    width: 110,
-    customRender: ({ text }) => {
-      if (!text) return h('span', { class: 'text-gray-400 text-xs italic' }, '暂无构建');
-      return h(Tag, { color: 'default' }, () => `#${text}`);
-    },
-  },
-  {
-    title: '构建状态',
+    title: '状态',
     dataIndex: 'status',
     key: 'status',
-    width: 105,
-    customRender: ({ text }) => {
-      const status = text || 'NOT_BUILT';
-      return h(
-        Tag,
-        {
-          color: getBuildStatus(status).tag,
-          class: status === 'BUILDING' ? 'animate-pulse font-semibold' : 'font-semibold',
-        },
-        () => getBuildStatus(status).label,
-      );
+    width: 85,
+    align: 'left',
+    customRender: ({ record }) => {
+      const status = getJobStatus(record);
+      const { label, color } = getBuildStatus(status);
+      return h(Badge, {
+        color,
+        class: status === 'BUILDING' ? 'animate-pulse' : '',
+        text: h('span', { style: { color } }, label),
+      });
     },
   },
   {
-    title: '构建时间',
+    title: '最近构建',
+    dataIndex: 'count',
+    key: 'count',
+    width: 165,
+    align: 'left',
+    ellipsis: true,
+    customRender: ({ record }) => {
+      if (!record.count) return h('span', { class: 'text-gray-400' }, '暂无构建');
+      const branch = record.gitBranch || 'main';
+      return h('span', { title: `#${record.count} ${branch}` }, [
+        `#${record.count} `,
+        h('span', { class: GRAY }, branch),
+      ]);
+    },
+  },
+  {
+    title: '时间',
     dataIndex: 'lastBuildTime',
-    format: (text) => {
-      return text ? dayjs(text).format('YYYY-MM-DD HH:mm:ss') : '-';
-    },
-    width: 170,
-  },
-  {
-    title: '构建人',
-    dataIndex: 'createUserName',
-    key: 'createUserName',
+    key: 'lastBuildTime',
     width: 110,
-    align: 'center',
-    customRender: ({ text }) => {
-      if (!text) return h('span', { class: 'text-gray-400 text-xs italic' }, '-');
-      return h(Tag, { color: 'default' }, () => text);
+    align: 'left',
+    sorter: (a: any, b: any) =>
+      (dayjs(a.lastBuildTime || 0).valueOf() || 0) - (dayjs(b.lastBuildTime || 0).valueOf() || 0),
+    customRender: ({ record }) => {
+      const time = dayjs(record.lastBuildTime || null);
+      if (!time.isValid()) return EMPTY();
+      const builder = record.createUserName ? `，构建人 ${record.createUserName}` : '';
+      return text(formatBuildTime(time), GRAY, time.format('YYYY-MM-DD HH:mm:ss') + builder);
     },
   },
 ];
 
-const FIELD_COL = { xs: 24, md: 12, xl: 6 };
-
-/** 常用的三项直接显示，其余点“更多”展开 */
-export const getSearchFormSchema = (
-  showMore: () => boolean,
-  submit: () => void,
-): FormSchema[] => [
-  {
-    field: 'name',
-    label: '服务名',
-    component: 'Input',
-    colProps: FIELD_COL,
-    componentProps: {
-      placeholder: '模糊搜索服务名称',
-      allowClear: true,
-    },
-  },
-  {
-    field: 'deployEnv',
-    label: '部署环境',
-    component: 'Select',
-    colProps: FIELD_COL,
-    componentProps: {
-      placeholder: '选择部署环境',
-      allowClear: true,
-      options: [
-        { label: 'dev | 开发环境', value: 'dev' },
-        { label: 'test | 测试环境', value: 'test' },
-        { label: 'stage | 预发环境', value: 'stage' },
-        { label: 'uat | 验收环境', value: 'uat' },
-        { label: 'pre | 预生产环境', value: 'pre' },
-        { label: 'prod | 生产环境', value: 'prod' },
-      ],
-      onChange: submit,
-    },
-  },
-  {
-    field: 'status',
-    label: '构建状态',
-    component: 'Select',
-    colProps: FIELD_COL,
-    componentProps: {
-      placeholder: '状态筛选',
-      allowClear: true,
-      options: [
-        { label: '全部', value: '' },
-        ...Object.entries(BUILD_STATUS).map(([value, { label }]) => ({ label, value })),
-      ],
-      onChange: submit,
-    },
-  },
-  {
-    field: 'gitRepo',
-    label: 'Git 地址',
-    component: 'Input',
-    colProps: FIELD_COL,
-    ifShow: showMore,
-    componentProps: {
-      placeholder: 'git 仓库模糊搜索',
-      allowClear: true,
-    },
-  },
-  {
-    field: 'lang',
-    label: '语言',
-    component: 'Select',
-    colProps: FIELD_COL,
-    ifShow: showMore,
-    componentProps: {
-      placeholder: '技术语言栈',
-      allowClear: true,
-      showSearch: true,
-      options: langOptions,
-    },
-  },
+export const ENV_OPTIONS = [
+  { label: 'dev | 开发环境', value: 'dev' },
+  { label: 'test | 测试环境', value: 'test' },
+  { label: 'stage | 预发环境', value: 'stage' },
+  { label: 'uat | 验收环境', value: 'uat' },
+  { label: 'pre | 预生产环境', value: 'pre' },
+  { label: 'prod | 生产环境', value: 'prod' },
 ];
 
 export interface JobFormCallbacks {

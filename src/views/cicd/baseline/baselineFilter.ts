@@ -21,13 +21,13 @@ export interface BaselineFilter {
   name?: string;
   status?: string;
   deployEnv?: string;
-  gitRepo?: string;
   lang?: string;
 }
 
-/** 表单里的筛选项 */
-export const FORM_FIELDS = ['name', 'deployEnv', 'status', 'gitRepo', 'lang'] as const;
+/** 目录以外的筛选项，name 同时搜索服务名和仓库 */
+export const FORM_FIELDS = ['name', 'deployEnv', 'status', 'lang'] as const;
 
+export const getJobStatus = (job: Recordable): string => job.status || 'NOT_BUILT';
 export const getJobFolder = (job: Recordable): string => job.projectName || job.folder || '';
 
 function inFolder(jobFolder: string, folder: string) {
@@ -42,9 +42,8 @@ const includes = (text: string | undefined, keyword?: string) =>
 /** 按目录以外的条件筛选 */
 export function matchForm(job: Recordable, filter: Partial<BaselineFilter>) {
   return (
-    includes(job.name, filter.name) &&
-    includes(job.gitRepo, filter.gitRepo) &&
-    (!filter.status || job.status === filter.status) &&
+    (includes(job.name, filter.name) || includes(job.gitRepo, filter.name)) &&
+    (!filter.status || getJobStatus(job) === filter.status) &&
     (!filter.deployEnv || job.deployEnv === filter.deployEnv) &&
     (!filter.lang || matchLang(job.lang, filter.lang))
   );

@@ -68,6 +68,8 @@
     divider: propTypes.bool.def(true),
     outside: propTypes.bool,
     stopButtonPropagation: propTypes.bool.def(false),
+    /** 一行最多直接显示的操作数，其余收进“更多” */
+    maxVisible: propTypes.number.def(2),
   });
 
   const { prefixCls } = useDesign('basic-table-action');
@@ -75,9 +77,6 @@
   if (!props.outside) {
     table = useTableContext();
   }
-
-  // 一行最多直接显示的操作数，其余收进“更多”
-  const MAX_VISIBLE = 2;
 
   const { hasPermission } = usePermission();
   const { createConfirm } = useMessage();
@@ -102,7 +101,7 @@
   );
 
   const getActions = computed(() => {
-    return getAllActions.value.slice(0, MAX_VISIBLE).map((action) => {
+    return getAllActions.value.slice(0, props.maxVisible).map((action) => {
       const { popConfirm } = action;
       return {
         getPopupContainer: () => unref((table as any)?.wrapRef) ?? document.body,
@@ -117,7 +116,7 @@
     });
   });
 
-  const getMoreActions = computed(() => getAllActions.value.slice(MAX_VISIBLE));
+  const getMoreActions = computed(() => getAllActions.value.slice(props.maxVisible));
 
   function getText(action: ActionItem) {
     return action.label || (isString(action.tooltip) ? action.tooltip : '');
