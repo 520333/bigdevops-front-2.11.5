@@ -1,10 +1,10 @@
 <template>
   <div>
-    <PageWrapper title="异步服务树" :content="`当前路径：${thisNodePath}`">
+    <PageWrapper title="CMDB 服务树" :content="`当前路径：${thisNodePath}`">
       <Row :gutter="16" type="flex" class="align-stretch">
         <!-- 服务树列表 -->
         <Col :span="isTreeCollapsed ? 0 : 6" v-show="!isTreeCollapsed" class="flex flex-col">
-        <div
+        <div ref="treePanelRef"
           class="bg-white p-4 rounded-md border border-gray-100 dark:border-zinc-800 h-full flex flex-col">
           <div class="flex justify-between items-center mb-4 pb-4 border-b border-gray-100 dark:border-zinc-800">
             <span class="text-base font-medium text-gray-800 dark:text-gray-200">节点树</span>
@@ -12,30 +12,31 @@
               v-auth="'POST:/api/stree/createStreeNode'">添加顶级节点</a-button>
           </div>
 
-          <a-directory-tree :tree-data="treeData" multiple block-node :load-data="onLoadData" @select="onSelect"
+          <StreeSearch @select="handleLocate" />
+
+          <a-directory-tree :tree-data="treeData" block-node :load-data="onLoadData" @select="onSelect"
             v-if="isShow" v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys"
             :field-names="{ title: 'title', key: 'id' }">
-            <template #title="{ key: treeKey, title, id, level, children, isLeaf }">
-              <a-dropdown :trigger="['contextmenu']">
-                <span class="block w-full select-none truncate">{{ title }}</span>
-                <template #overlay>
-                  <a-menu
-                    @click="({ key: menuKey }) => onContextMenuClick(title, menuKey, id, level, children, isLeaf)">
-                    <a-menu-item key="1" v-if="!isLeaf && hasPermission('POST:/api/stree/createStreeNode')">
-                      <Icon icon="ant-design:plus-outlined" class="mr-2" color="var(--success-color)" />新增节点
-                    </a-menu-item>
-                    <a-menu-item key="4" v-if="!isLeaf && hasPermission('POST:/api/stree/createStreeNode')">
-                      <Icon icon="ant-design:thunderbolt-outlined" class="mr-2" color="var(--primary-color)" />批量添加叶子节点
-                    </a-menu-item>
-                    <a-menu-item key="2" v-if="hasPermission('DELETE:/api/stree/deleteStreeNode/:id')">
-                      <Icon icon="ant-design:delete-outlined" class="mr-2" color="var(--error-color)" />删除节点
-                    </a-menu-item>
-                    <a-menu-item key="3" v-if="hasPermission('POST:/api/stree/updateStreeNode')">
-                      <Icon icon="clarity:note-edit-line" class="mr-2" color="var(--warning-color)" />编辑节点
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
+            <template #title="{ title, id, isLeaf: leaf }">
+              <div class="flex items-center w-full">
+                <a-dropdown :trigger="['contextmenu']" :disabled="!nodeActions(leaf).length">
+                  <span class="flex-1 min-w-0 select-none truncate" :title="title">{{ title }}</span>
+                  <template #overlay>
+                    <NodeMenu :items="nodeActions(leaf)" @select="(action) => handleNodeAction(action, id)" />
+                  </template>
+                </a-dropdown>
+                <!-- 阻止冒泡，点按钮不切换节点 -->
+                <span v-if="nodeActions(leaf).length" class="node-more" @click.stop @dblclick.stop>
+                  <a-dropdown :trigger="['click']">
+                    <a-button type="text" size="small" title="更多操作">
+                      <Icon icon="ant-design:ellipsis-outlined" />
+                    </a-button>
+                    <template #overlay>
+                      <NodeMenu :items="nodeActions(leaf)" @select="(action) => handleNodeAction(action, id)" />
+                    </template>
+                  </a-dropdown>
+                </span>
+              </div>
             </template>
           </a-directory-tree>
           <a-empty v-if="isShow && treeData.length === 0" description="暂无节点数据" class="mt-10" />
@@ -63,7 +64,7 @@
                       type="primary" ghost preIcon="ant-design:thunderbolt-outlined" @click="handleOpenInitModal">
                       批量添加叶子节点
                     </a-button>
-                    <a-button type="primary" @click="showNodeModal">修改节点属性</a-button>
+                    <a-button v-if="hasPermission('POST:/api/stree/updateStreeNode')" type="primary" @click="showNodeModal">修改节点属性</a-button>
                   </div>
                 </div>
 
@@ -217,10 +218,6 @@
                       v-auth="'POST:/api/stree/bindEcsToStreeNode'">
                       关联 ECS 资源
                     </a-button>
-                    <a-button danger preIcon="ant-design:disconnect-outlined" @click="showEcsUnBindTranfer"
-                      v-auth="'POST:/api/stree/unBindEcsToStreeNode'">
-                      批量解绑
-                    </a-button>
                   </a-space>
                   <div v-else class="text-gray-400 flex items-center text-sm flex-wrap gap-2">
                     <span class="flex items-center"><info-circle-outlined
@@ -238,15 +235,14 @@
                   </div>
                 </div>
 
-                <!-- 弹窗 1：关联绑定 ECS 资源 (表格多选，告别右箭头) -->
+                <!-- 弹窗：关联绑定 ECS 资源 (表格多选，告别右箭头) -->
                 <EcsBindModal @register="registerEcsBindModal" @success="handleEcsBindSuccess" />
-
-                <!-- 弹窗 2：批量解绑 ECS 资源 (表格多选解绑，免去右箭头穿梭框) -->
-                <EcsUnbindModal @register="registerEcsUnbindModal" @success="handleEcsUnbindSuccess" />
 
                 <!-- 表格主体全高展示 -->
                 <div v-if="currentNode.id && activeKey === '2'">
-                  <EcsTable :nodeId="currentNode.id" :refreshKey="ecsTableRefreshKey" />
+                  <EcsTable :nodeId="currentNode.id" :refreshKey="ecsTableRefreshKey"
+                    :selectable="isLeaf && hasPermission('POST:/api/stree/unBindEcsToStreeNode')"
+                    v-model:locateKeyword="locateKeyword" @unbound="handleEcsBindSuccess" />
                 </div>
               </div>
             </a-tab-pane>
@@ -269,10 +265,6 @@
                       v-auth="'POST:/api/stree/bindElbToStreeNode'">
                       关联 ELB 资源
                     </a-button>
-                    <a-button danger preIcon="ant-design:disconnect-outlined" @click="showElbUnBindTranfer"
-                      v-auth="'POST:/api/stree/unBindElbToStreeNode'">
-                      批量解绑
-                    </a-button>
                   </a-space>
                   <div v-else class="text-gray-400 flex items-center text-sm">
                     <info-circle-outlined class="mr-1.5 text-amber-500" />请在左侧服务树中选择【叶子节点】进行资产管理
@@ -285,15 +277,14 @@
                   </div>
                 </div>
 
-                <!-- 弹窗 1：关联绑定 ELB 资源 (表格多选，告别右箭头) -->
+                <!-- 弹窗：关联绑定 ELB 资源 (表格多选，告别右箭头) -->
                 <ElbBindModal @register="registerElbBindModal" @success="handleElbBindSuccess" />
-
-                <!-- 弹窗 2：批量解绑 ELB 资源 (表格多选解绑) -->
-                <ElbUnbindModal @register="registerElbUnbindModal" @success="handleElbUnbindSuccess" />
 
                 <!-- 表格主体全高展示 -->
                 <div v-if="currentNode.id && activeKey === '3'">
-                  <ElbTable :nodeId="currentNode.id" :refreshKey="elbTableRefreshKey" />
+                  <ElbTable :nodeId="currentNode.id" :refreshKey="elbTableRefreshKey"
+                    :selectable="isLeaf && hasPermission('POST:/api/stree/unBindElbToStreeNode')"
+                    v-model:locateKeyword="locateKeyword" @unbound="handleElbBindSuccess" />
                 </div>
               </div>
             </a-tab-pane>
@@ -316,31 +307,32 @@
                       v-auth="'POST:/api/stree/bindDnsToStreeNode'">
                       关联 DNS 资源
                     </a-button>
-                    <a-button danger preIcon="ant-design:disconnect-outlined" @click="showDnsUnBindTranfer"
-                      v-auth="'POST:/api/stree/unBindDnsToStreeNode'">
-                      批量解绑
-                    </a-button>
                   </a-space>
                   <div v-else class="text-gray-400 flex items-center text-sm">
                     <info-circle-outlined class="mr-1.5 text-amber-500" />请在左侧服务树中选择【叶子节点】进行资产管理
                   </div>
 
                   <div v-if="isLeaf" class="text-xs text-gray-500 dark:text-gray-400">
-                    当前节点已绑定 <strong class="text-cyan-600 dark:text-cyan-400 text-sm font-semibold">{{ currentNode.dnsNum
-                      || 0
-                      }}</strong> 条域名记录
+                    <template v-if="currentNode.bind_dnss?.length">
+                      当前节点已绑定 <strong class="text-cyan-600 dark:text-cyan-400 text-sm font-semibold">{{
+                        currentNode.bind_dnss.length }}</strong> 条域名记录
+                    </template>
+                    <template v-else>
+                      没有手动绑定域名，通过 ECS/ELB 自动关联了 <strong
+                        class="text-cyan-600 dark:text-cyan-400 text-sm font-semibold">{{ currentNode.dnsNum || 0
+                        }}</strong> 条
+                    </template>
                   </div>
                 </div>
 
-                <!-- 弹窗 1：关联绑定 DNS 资源 (表格多选，告别右箭头) -->
+                <!-- 弹窗：关联绑定 DNS 资源 (表格多选，告别右箭头) -->
                 <DnsBindModal @register="registerDnsBindModal" @success="handleDnsBindSuccess" />
-
-                <!-- 弹窗 2：批量解绑 DNS 资源 (表格多选解绑) -->
-                <DnsUnbindModal @register="registerDnsUnbindModal" @success="handleDnsUnbindSuccess" />
 
                 <!-- 表格主体全高展示 -->
                 <div v-if="currentNode.id && activeKey === '4'">
-                  <DnsTable :nodeId="currentNode.id" :refreshKey="dnsTableRefreshKey" />
+                  <DnsTable :nodeId="currentNode.id" :refreshKey="dnsTableRefreshKey"
+                    :selectable="isLeaf && hasPermission('POST:/api/stree/unBindDnsToStreeNode') && !!currentNode.bind_dnss?.length"
+                    v-model:locateKeyword="locateKeyword" @unbound="handleDnsBindSuccess" />
                 </div>
               </div>
             </a-tab-pane>
@@ -363,10 +355,6 @@
                       v-auth="'POST:/api/stree/bindRdsToStreeNode'">
                       关联 RDS 资源
                     </a-button>
-                    <a-button danger preIcon="ant-design:disconnect-outlined" @click="showRdsUnBindTranfer"
-                      v-auth="'POST:/api/stree/unBindRdsToStreeNode'">
-                      批量解绑
-                    </a-button>
                   </a-space>
                   <div v-else class="text-gray-400 flex items-center text-sm">
                     <info-circle-outlined class="mr-1.5 text-amber-500" />请在左侧服务树中选择【叶子节点】进行资产管理
@@ -379,15 +367,14 @@
                   </div>
                 </div>
 
-                <!-- 弹窗 1：关联绑定 RDS 资源 (表格多选，告别右箭头) -->
+                <!-- 弹窗：关联绑定 RDS 资源 (表格多选，告别右箭头) -->
                 <RdsBindModal @register="registerRdsBindModal" @success="handleRdsBindSuccess" />
-
-                <!-- 弹窗 2：批量解绑 RDS 资源 (表格多选解绑) -->
-                <RdsUnbindModal @register="registerRdsUnbindModal" @success="handleRdsUnbindSuccess" />
 
                 <!-- 表格主体全高展示 -->
                 <div v-if="currentNode.id && activeKey === '5'">
-                  <RdsTable :nodeId="currentNode.id" :refreshKey="rdsTableRefreshKey" />
+                  <RdsTable :nodeId="currentNode.id" :refreshKey="rdsTableRefreshKey"
+                    :selectable="isLeaf && hasPermission('POST:/api/stree/unBindRdsToStreeNode')"
+                    v-model:locateKeyword="locateKeyword" @unbound="handleRdsBindSuccess" />
                 </div>
               </div>
             </a-tab-pane>
@@ -404,7 +391,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, computed, nextTick, onMounted, onActivated } from 'vue';
+import { defineComponent, h, ref, computed, nextTick, onMounted, onActivated } from 'vue';
 import { PageWrapper } from '@/components/Page';
 import { Row, Col, Tree, Dropdown, Menu, Space, Empty, Tabs, Card, Descriptions, Tag, Transfer, Divider, Radio, Select } from 'ant-design-vue';
 import { CloudServerOutlined, DatabaseOutlined, InfoCircleOutlined, GlobalOutlined } from '@ant-design/icons-vue';
@@ -427,15 +414,21 @@ import EcsTable from './EcsTable.vue';
 import ElbTable from './ElbTable.vue';
 import DnsTable from './DnsTable.vue';
 import RdsTable from './RdsTable.vue';
+import NodeMenu from './NodeMenu.vue';
+import StreeSearch from './StreeSearch.vue';
 import InitStandardNodesModal from './InitStandardNodesModal.vue';
 import EcsBindModal from './EcsBindModal.vue';
-import EcsUnbindModal from './EcsUnbindModal.vue';
 import ElbBindModal from './ElbBindModal.vue';
-import ElbUnbindModal from './ElbUnbindModal.vue';
 import RdsBindModal from './RdsBindModal.vue';
-import RdsUnbindModal from './RdsUnbindModal.vue';
 import DnsBindModal from './DnsBindModal.vue';
-import DnsUnbindModal from './DnsUnbindModal.vue';
+
+// 搜索框选中的结果。tab 和 keyword 只有资源才有
+interface LocateTarget {
+  nodeId: number;
+  ancestors: number[];
+  tab?: string;
+  keyword?: string;
+}
 
 export default defineComponent({
   name: 'DemoTree',
@@ -447,8 +440,8 @@ export default defineComponent({
     ARadioGroup: Radio.Group, ARadioButton: Radio.Button, ASelect: Select, ASelectOption: Select.Option,
     Icon, Space, StreeDrawer, DatabaseOutlined, CloudServerOutlined, InfoCircleOutlined, GlobalOutlined,
     TreeNodeModal, EcsTable, ElbTable, DnsTable, RdsTable, EcsVendorChart, ElbVendorChart, DnsVendorChart, RdsVendorChart,
-    InitStandardNodesModal, EcsBindModal, EcsUnbindModal,
-    ElbBindModal, ElbUnbindModal, RdsBindModal, RdsUnbindModal, DnsBindModal, DnsUnbindModal
+    InitStandardNodesModal, EcsBindModal,
+    ElbBindModal, RdsBindModal, DnsBindModal, NodeMenu, StreeSearch
   },
   setup() {
     const isTreeCollapsed = ref(false);
@@ -460,6 +453,8 @@ export default defineComponent({
 
     // ================== 基础状态 ==================
     const activeKey = ref('1');
+    const locateKeyword = ref('');
+    const treePanelRef = ref<HTMLElement>();
     const isShow = ref(false);
     const treeData = ref<TreeItem[]>([]);
     const expandedKeys = ref<any[]>([]);
@@ -480,44 +475,24 @@ export default defineComponent({
 
     // ECS
     const [registerEcsBindModal, { openModal: openEcsBindModal }] = useModal();
-    const [registerEcsUnbindModal, { openModal: openEcsUnbindModal }] = useModal();
     const showEcsBindTranfer = () => {
       (document.activeElement as HTMLElement)?.blur();
       if (!currentNode.value.id) return createMessage.warning('请选择节点');
       openEcsBindModal(true, currentNode.value);
     };
-    const showEcsUnBindTranfer = () => {
-      (document.activeElement as HTMLElement)?.blur();
-      if (!currentNode.value.id) return createMessage.warning('请选择节点');
-      openEcsUnbindModal(true, currentNode.value);
-    };
     const handleEcsBindSuccess = () => {
-      refreshCurrentNode();
-      ecsTableRefreshKey.value++;
-    };
-    const handleEcsUnbindSuccess = () => {
       refreshCurrentNode();
       ecsTableRefreshKey.value++;
     };
 
     // ELB
     const [registerElbBindModal, { openModal: openElbBindModal }] = useModal();
-    const [registerElbUnbindModal, { openModal: openElbUnbindModal }] = useModal();
     const showElbBindTranfer = () => {
       (document.activeElement as HTMLElement)?.blur();
       if (!currentNode.value.id) return createMessage.warning('请选择节点');
       openElbBindModal(true, currentNode.value);
     };
-    const showElbUnBindTranfer = () => {
-      (document.activeElement as HTMLElement)?.blur();
-      if (!currentNode.value.id) return createMessage.warning('请选择节点');
-      openElbUnbindModal(true, currentNode.value);
-    };
     const handleElbBindSuccess = () => {
-      refreshCurrentNode();
-      elbTableRefreshKey.value++;
-    };
-    const handleElbUnbindSuccess = () => {
       refreshCurrentNode();
       elbTableRefreshKey.value++;
     };
@@ -525,22 +500,12 @@ export default defineComponent({
 
     // 🌟 ================== 新增 RDS 交互逻辑 ==================
     const [registerRdsBindModal, { openModal: openRdsBindModal }] = useModal();
-    const [registerRdsUnbindModal, { openModal: openRdsUnbindModal }] = useModal();
     const showRdsBindTranfer = () => {
       (document.activeElement as HTMLElement)?.blur();
       if (!currentNode.value.id) return createMessage.warning('请选择节点');
       openRdsBindModal(true, currentNode.value);
     };
-    const showRdsUnBindTranfer = () => {
-      (document.activeElement as HTMLElement)?.blur();
-      if (!currentNode.value.id) return createMessage.warning('请选择节点');
-      openRdsUnbindModal(true, currentNode.value);
-    };
     const handleRdsBindSuccess = () => {
-      refreshCurrentNode();
-      rdsTableRefreshKey.value++;
-    };
-    const handleRdsUnbindSuccess = () => {
       refreshCurrentNode();
       rdsTableRefreshKey.value++;
     };
@@ -548,22 +513,12 @@ export default defineComponent({
 
     // 🌟 ================== 新增 DNS 交互逻辑 ==================
     const [registerDnsBindModal, { openModal: openDnsBindModal }] = useModal();
-    const [registerDnsUnbindModal, { openModal: openDnsUnbindModal }] = useModal();
     const showDnsBindTranfer = () => {
       (document.activeElement as HTMLElement)?.blur();
       if (!currentNode.value.id) return createMessage.warning('请选择节点');
       openDnsBindModal(true, currentNode.value);
     };
-    const showDnsUnBindTranfer = () => {
-      (document.activeElement as HTMLElement)?.blur();
-      if (!currentNode.value.id) return createMessage.warning('请选择节点');
-      openDnsUnbindModal(true, currentNode.value);
-    };
     const handleDnsBindSuccess = () => {
-      refreshCurrentNode();
-      dnsTableRefreshKey.value++;
-    };
-    const handleDnsUnbindSuccess = () => {
       refreshCurrentNode();
       dnsTableRefreshKey.value++;
     };
@@ -577,14 +532,23 @@ export default defineComponent({
       return false;
     };
 
+    // 从接口取节点的最新数据
+    const fetchNode = async (id: number, pid?: number) => {
+      const list = (pid ? await getChildrenStreeNodes(pid) : await getTopStreeNodes()) || [];
+      return list.find((item: any) => item.id === id);
+    };
+
     const refreshCurrentNode = async () => {
       if (!currentNode.value.id) return;
-      const pid = currentNode.value.pId || 0;
-      let res = pid === 0 ? await getTopStreeNodes() : await getChildrenStreeNodes(pid);
-      const list = Array.isArray(res) ? res : (res.data || []);
-      const updatedNode = list.find((item: any) => item.id === currentNode.value.id);
+      const nodeId = currentNode.value.id;
+      const updatedNode = await fetchNode(nodeId, currentNode.value.pId);
+      if (currentNode.value.id !== nodeId) return; // 等待期间切换了节点
 
       if (updatedNode) {
+        // 全部解绑后接口不返回这些字段，要主动清掉旧值
+        for (const field of ['bind_ecss', 'bind_elbs', 'bind_rdss', 'bind_dnss']) updatedNode[field] ||= [];
+        // 接口不返回下级节点，保留已经加载的
+        updatedNode.children = findNode(treeData.value, updatedNode.id)?.children;
         Object.assign(currentNode.value, updatedNode);
         thisNodePath.value = updatedNode.nodePath || updatedNode.title;
         updateNodeInTree(treeData.value, updatedNode.id, updatedNode);
@@ -602,7 +566,9 @@ export default defineComponent({
             console.error('加载子节点失败', e);
           }
         }
-        expandedKeys.value = [firstNode.id];
+        if (!expandedKeys.value.includes(firstNode.id)) {
+          expandedKeys.value = [...expandedKeys.value, firstNode.id];
+        }
         if (!currentNode.value.id) {
           selectedKeys.value = [firstNode.id];
           currentNode.value = firstNode;
@@ -611,18 +577,64 @@ export default defineComponent({
       }
     };
 
-    async function reload() {
+    // 重新加载之前展开的节点，返回仍然存在的节点 ID
+    const loadExpanded = async (nodes: any[], expanded: Set<any>): Promise<any[]> => {
+      const loaded = await Promise.all(
+        nodes
+          .filter((node) => !node.isLeaf && expanded.has(node.id))
+          .map(async (node) => {
+            try {
+              node.children = (await getChildrenStreeNodes(node.id)) || [];
+            } catch (e) {
+              console.error('加载子节点失败', e);
+              return [];
+            }
+            return [node.id, ...(await loadExpanded(node.children, expanded))];
+          }),
+      );
+      return loaded.flat();
+    };
+
+    // 刷新整棵树，保持原来的展开和选中状态。expandIds 是要额外展开的节点，target 是要选中的节点
+    async function reload(expandIds: number[] = [], target?: LocateTarget) {
       try {
         const res = await getTopStreeNodes();
         const nodes = Array.isArray(res) ? res : (res?.data || []);
-        await loadFirstNodeAndExpand(nodes);
+        const expanded = new Set([...expandedKeys.value, ...expandIds]);
+        if (expanded.size > 0) {
+          expandedKeys.value = await loadExpanded(nodes, expanded);
+        }
+        const current = findNode(nodes, target?.nodeId ?? currentNode.value.id);
+        if (target && !current) {
+          createMessage.warning('没有找到该节点，可能已被删除');
+        } else if (target) {
+          // 和当前节点一起更新，列表只请求一次
+          activeKey.value = target.tab || '1';
+          locateKeyword.value = target.keyword || '';
+        }
+        if (current) {
+          currentNode.value = current;
+          selectedKeys.value = [current.id];
+          thisNodePath.value = current.nodePath || current.title;
+        } else if (!currentNode.value.id) {
+          await loadFirstNodeAndExpand(nodes);
+        }
         isShow.value = false;
         treeData.value = nodes;
         await nextTick();
         isShow.value = true;
+        // 当前节点的上级已折叠，不在树里，单独刷新详情
+        if (currentNode.value.id && !findNode(nodes, currentNode.value.id)) await refreshCurrentNode();
       } catch (error) {
         createMessage.error('获取服务树数据失败');
       }
+    }
+
+    // 在树里展开并选中搜索结果，资源还要在对应的列表里筛出来
+    async function handleLocate(target: LocateTarget) {
+      await reload(target.ancestors, target);
+      await nextTick();
+      treePanelRef.value?.querySelector('.ant-tree-treenode-selected')?.scrollIntoView({ block: 'nearest' });
     }
 
     async function addTopNode(): Promise<void> { openDrawer(true, { level: 1, pid: 0 }); };
@@ -637,14 +649,9 @@ export default defineComponent({
       }
     });
 
-    async function handlerSuccess() {
-      await reload();
-      if (currentNode.value.id) {
-        const pid = currentNode.value.pId || 0;
-        const res = await getChildrenStreeNodes(pid);
-        const updatedNode = res.find(item => item.id === currentNode.value.id);
-        if (updatedNode) { currentNode.value = updatedNode; thisNodePath.value = updatedNode.nodePath || updatedNode.title; }
-      }
+    // 新增或编辑成功后刷新，新增时展开父节点
+    async function handlerSuccess(data?: any) {
+      await reload(data?.parentId ? [data.parentId] : []);
     }
 
     const onSelect = (keys: any[], info: any) => {
@@ -675,31 +682,65 @@ export default defineComponent({
       }
     };
 
-    const onContextMenuClick = (treeKey, menuKey, id, level, children, isLeaf) => {
-      if (menuKey == "1") { if (isLeaf) return createMessage.warning("不允许新增"); openDrawer(true, { level: level + 1, pid: id, title: treeKey }); }
-      if (menuKey == "2") {
-        if (children && children.length > 0) return createMessage.error("请先删除子节点");
-        createConfirm({
-          iconType: 'warning',
-          title: '删除节点',
-          content: `确定删除节点「${treeKey}」吗？删除后无法恢复`,
-          okText: '删除',
-          okButtonProps: { danger: true },
-          onOk: async () => {
-            await deleteStreeNode(id);
-            createMessage.success('删除成功');
-            if (currentNode.value.id === id) { currentNode.value = {}; thisNodePath.value = '请选择一个节点'; }
-            reload();
-          },
-        });
+    // 节点菜单，右键和「更多操作」按钮共用
+    const nodeActions = (isLeaf: boolean) => {
+      const canCreate = !isLeaf && hasPermission('POST:/api/stree/createStreeNode');
+      return [
+        { key: 'add', label: '新增节点', icon: 'ant-design:plus-outlined', color: 'var(--success-color)', show: canCreate },
+        { key: 'init', label: '批量添加叶子节点', icon: 'ant-design:thunderbolt-outlined', color: 'var(--primary-color)', show: canCreate },
+        { key: 'edit', label: '编辑节点', icon: 'clarity:note-edit-line', color: 'var(--warning-color)', show: hasPermission('POST:/api/stree/updateStreeNode') },
+        { key: 'delete', label: '删除节点', icon: 'ant-design:delete-outlined', color: 'var(--error-color)', show: hasPermission('DELETE:/api/stree/deleteStreeNode/:id') },
+      ].filter((action) => action.show);
+    };
+
+    const handleNodeAction = (action: string, id: number) => {
+      // 要用完整数据，否则编辑保存时会清空负责人和描述
+      const node = findNode(treeData.value, id);
+      if (!node) return;
+      if (action === 'add') openDrawer(true, { level: node.level + 1, pid: id, title: node.title });
+      if (action === 'edit') openModal(true, { ...node });
+      if (action === 'init') {
+        openInitModal(true, { id, title: node.title, level: node.level, ops_admin_users: node.ops_admin_users || [] });
       }
-      // 要带上完整数据，否则保存时会清空负责人和描述
-      if (menuKey === '3') { openModal(true, { ...findNode(treeData.value, id) }); }
-      if (menuKey === '4') {
-        if (isLeaf) return createMessage.warning("叶子节点无法初始化标准架构，请选择父节点");
-        const nodeOpsAdmins = findNode(treeData.value, id)?.ops_admin_users || [];
-        openInitModal(true, { id, title: treeKey, level, ops_admin_users: nodeOpsAdmins });
+      if (action === 'delete') handleDeleteNode(node);
+    };
+
+    const handleDeleteNode = async (node: any) => {
+      // 树里的数据可能是旧的，删除前重新取一次
+      const [fresh, children] = await Promise.all([fetchNode(node.id, node.pId), getChildrenStreeNodes(node.id)]);
+      if (!fresh) {
+        createMessage.warning('该节点已被删除');
+        reload();
+        return;
       }
+      if (children?.length) {
+        createMessage.warning(`「${node.title}」下还有 ${children.length} 个子节点，请先删除子节点`);
+        return;
+      }
+      const bound = [
+        [fresh.bind_ecss, '台 ECS'],
+        [fresh.bind_elbs, '个 ELB'],
+        [fresh.bind_rdss, '个 RDS'],
+        [fresh.bind_dnss, '条域名'],
+      ]
+        .filter(([list]) => list?.length)
+        .map(([list, unit]) => `${list.length} ${unit}`);
+      createConfirm({
+        iconType: 'warning',
+        title: `删除节点「${node.title}」`,
+        content: h('div', [
+          h('div', bound.length ? `将解除绑定：${bound.join('、')}。资源本身不会删除。` : '该节点没有绑定资源。'),
+          h('div', '节点删除后无法恢复。'),
+        ]),
+        okText: '删除',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          await deleteStreeNode(node.id);
+          createMessage.success('删除成功');
+          if (currentNode.value.id === node.id) { currentNode.value = {}; thisNodePath.value = '请选择一个节点'; }
+          reload();
+        },
+      });
     };
 
     const handleOpenInitModal = () => {
@@ -713,45 +754,27 @@ export default defineComponent({
       });
     };
 
-    const handleInitSuccess = async ({ parentId }: any) => {
-      await reload();
-      if (parentId) {
-        if (!expandedKeys.value.includes(parentId)) {
-          expandedKeys.value = [...expandedKeys.value, parentId];
-        }
-        try {
-          const childRes = await getChildrenStreeNodes(parentId);
-          const childList = Array.isArray(childRes) ? childRes : (childRes?.data || []);
-          updateNodeInTree(treeData.value, parentId, { children: childList });
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    };
+    const handleInitSuccess = ({ parentId }: any) => reload([parentId]);
 
     return {
-      isShow, treeData, onContextMenuClick, expandedKeys, selectedKeys, registerDrawer, addTopNode, handlerSuccess, reload, onLoadData, onSelect, thisNodePath, currentNode, activeKey, registerModal, showNodeModal, filterOption, isLeaf: isCurrentNodeLeaf, isTreeCollapsed,
+      isShow, treeData, treePanelRef, locateKeyword, handleLocate, nodeActions, handleNodeAction, expandedKeys, selectedKeys, registerDrawer, addTopNode, handlerSuccess, reload, onLoadData, onSelect, thisNodePath, currentNode, activeKey, registerModal, showNodeModal, filterOption, isLeaf: isCurrentNodeLeaf, isTreeCollapsed,
       registerInitModal, handleOpenInitModal, handleInitSuccess,
 
       // ECS
       registerEcsBindModal, handleEcsBindSuccess,
-      registerEcsUnbindModal, handleEcsUnbindSuccess,
-      showEcsBindTranfer, showEcsUnBindTranfer, ecsTableRefreshKey,
+      showEcsBindTranfer, ecsTableRefreshKey,
 
       // ELB
       registerElbBindModal, handleElbBindSuccess,
-      registerElbUnbindModal, handleElbUnbindSuccess,
-      showElbBindTranfer, showElbUnBindTranfer, elbTableRefreshKey,
+      showElbBindTranfer, elbTableRefreshKey,
 
       // 🌟 RDS
       registerRdsBindModal, handleRdsBindSuccess,
-      registerRdsUnbindModal, handleRdsUnbindSuccess,
-      showRdsBindTranfer, showRdsUnBindTranfer, rdsTableRefreshKey,
+      showRdsBindTranfer, rdsTableRefreshKey,
 
       // 🌟 DNS
       registerDnsBindModal, handleDnsBindSuccess,
-      registerDnsUnbindModal, handleDnsUnbindSuccess,
-      showDnsBindTranfer, showDnsUnBindTranfer, dnsTableRefreshKey,
+      showDnsBindTranfer, dnsTableRefreshKey,
 
       hasPermission
     };
@@ -775,6 +798,17 @@ export default defineComponent({
 :deep(.ant-tree-title) {
   flex: 1;
   width: 0;
+}
+
+.node-more {
+  opacity: 0;
+}
+
+/* 鼠标移到节点上、键盘聚焦或菜单打开时显示 */
+:deep(.ant-tree-treenode:hover) .node-more,
+.node-more:focus-within,
+.node-more:has(.ant-dropdown-open) {
+  opacity: 1;
 }
 
 :deep(.dns-transfer .ant-transfer-list-content-item) {

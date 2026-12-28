@@ -1,6 +1,9 @@
 <template>
-  <BasicTable @register="registerTableEcs">
+  <BasicTable @register="register" :rowSelection="rowSelection">
     <template #toolbar>
+      <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
+        解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
+      </a-button>
       <Tooltip title="导出当前表格到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
@@ -13,9 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, watch } from 'vue';
-import { BasicTable, useTable, BasicColumn } from '@/components/Table';
-import { fetchResourceByNode } from '@/api/demo/system';
+import { defineComponent } from 'vue';
+import { BasicTable, BasicColumn } from '@/components/Table';
+import { unBindEcsToStreeNode } from '@/api/demo/system';
+import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip, Space } from 'ant-design-vue';
 import { jsonToSheetXlsx } from '@/components/Excel';
@@ -25,17 +29,9 @@ import { useMessage } from '@/hooks/web/useMessage';
 export default defineComponent({
   name: "EcsTable",
   components: { BasicTable, Tooltip, Icon },
-  props: {
-    nodeId: {
-      type: [Number, String],
-      required: true,
-    },
-    refreshKey: {
-      type: Number,
-      default: 0
-    }
-  },
-  setup(props) {
+  props: resourceTableProps,
+  emits: resourceTableEmits,
+  setup(props, { emit }) {
     const { createMessage } = useMessage();
     const searchFormSchema: FormSchema[] = [
       {
@@ -150,7 +146,7 @@ export default defineComponent({
           if (!text) return '-';
           // 🌟 统一转为小写，兼容 Aliyun 的 "Running" 和 AWS 的 "running"
           const status = text.toLowerCase(); 
-          const isSelf = record.vendor === 'self';
+          const isSelf = record.Vendor === 'self';
           const color = status === 'running' ? 'success' : (status === 'stopped' ? 'error' : 'processing');
           const label = status === 'running' ? (isSelf ? '在线' : '运行中') : (status === 'stopped' ? (isSelf ? '离线' : '已停止') : text);
           return h(Tag, { color }, () => label);
@@ -161,7 +157,7 @@ export default defineComponent({
         dataIndex: 'lastHeartbeatTime', 
         width: 160,
         customRender: ({ text, record }) => {
-          if (!text) return record.vendor === 'self' ? '未上报' : '-';
+          if (!text) return record.Vendor === 'self' ? '未上报' : '-';
           return formatTime(text);
         }
       },
@@ -232,57 +228,19 @@ export default defineComponent({
       },
     ];
 
-    const [registerTableEcs, { getForm, reload, getDataSource }] = useTable({
-      title: '关联资源列表',
-      api: fetchResourceByNode,
-      useSearchForm: true,
-      formConfig: {
-        labelWidth: 80,
-        schemas: searchFormSchema,
-        autoSubmitOnEnter: true,
+    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+      resourceType: 'ecs',
+      unit: '台主机',
+      schemas: searchFormSchema,
+      table: {
+        title: '关联资源列表',
+        columns,
+        showTableSetting: true,
+        tableSetting: { fullScreen: true },
       },
-      
-      // 🌟 1. 删除了原本静态的 searchInfo，改用 beforeFetch 动态拦截参数
-      beforeFetch: (params) => {
-        // 每次发请求前，都会把最新的 nodeId 塞进参数里
-        params.resourceType = 'ecs';
-        params.nodeId = props.nodeId; 
-        return params;
-      },
-
-      pagination: {
-        pageSize: 5, 
-        showSizeChanger: true, 
-        pageSizeOptions: ['5','10', '50', '100', '500'],
-      },
-      columns: columns,
-      scroll: { x: 'max-content' },
-      showTableSetting: true,
-      tableSetting: { fullScreen: true },
-      showIndexColumn: true,
-      rowKey: 'id',
+      getName: (r) => r.title || r.HostName || r.InstanceId,
+      unbind: unBindEcsToStreeNode,
     });
-
-    // 🌟 2. 监听 nodeId 的变化（点不同树节点）
-    watch(
-      () => props.nodeId,
-      () => {
-        // 直接无脑 reload 即可，beforeFetch 会自动带上最新的 nodeId
-        reload({ page: 1 }); // 切换节点时，默认重置到第一页
-      }
-    );
-
-    // 🌟 3. 监听 refreshKey 的变化（同节点绑定/解绑）
-    watch(
-      () => props.refreshKey,
-      () => {
-        reload(); // 原地刷新，保留当前页码
-      }
-    );
-
-    // function getFormValues() {
-    //   console.log('当前搜索参数：', getForm().getFieldsValue());
-    // }
 
     const handleExport = () => {
       // 获取当前表格展示的数据
@@ -340,11 +298,7 @@ export default defineComponent({
       });
       createMessage.success('导出成功');
     };
-    return {
-      registerTableEcs,
-      // getFormValues,
-      handleExport
-    };
+    return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
 })
 </script>

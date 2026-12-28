@@ -1,6 +1,9 @@
 <template>
-  <BasicTable @register="registerTableRds">
+  <BasicTable @register="register" :rowSelection="rowSelection">
     <template #toolbar>
+      <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
+        解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
+      </a-button>
       <Tooltip title="导出当前表格到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
@@ -13,9 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, watch, h } from 'vue';
-import { BasicTable, useTable, BasicColumn } from '@/components/Table';
-import { fetchResourceByNode } from '@/api/demo/system';
+import { defineComponent, h } from 'vue';
+import { BasicTable, BasicColumn } from '@/components/Table';
+import { unBindRdsToStreeNode } from '@/api/demo/system';
+import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
 import { jsonToSheetXlsx } from '@/components/Excel';
@@ -25,17 +29,9 @@ import { useMessage } from '@/hooks/web/useMessage';
 export default defineComponent({
   name: "RdsTable",
   components: { BasicTable, Tooltip, Icon },
-  props: {
-    nodeId: {
-      type: [Number, String],
-      required: true,
-    },
-    refreshKey: {
-      type: Number,
-      default: 0
-    }
-  },
-  setup(props) {
+  props: resourceTableProps,
+  emits: resourceTableEmits,
+  setup(props, { emit }) {
     const { createMessage } = useMessage();
     
     // 搜索表单配置
@@ -158,25 +154,17 @@ export default defineComponent({
       },
     ];
 
-    const [registerTableRds, { reload, getDataSource }] = useTable({
-      title: '关联数据库资源',
-      api: fetchResourceByNode,
-      useSearchForm: true,
-      formConfig: { labelWidth: 80, schemas: searchFormSchema, autoSubmitOnEnter: true },
-      beforeFetch: (params) => {
-        params.resourceType = 'rds';
-        params.nodeId = props.nodeId; 
-        return params;
+    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+      resourceType: 'rds',
+      unit: '个数据库实例',
+      schemas: searchFormSchema,
+      table: {
+        title: '关联数据库资源',
+        columns,
       },
-      pagination: { pageSize: 5, showSizeChanger: true, pageSizeOptions: ['5','10', '50'] },
-      columns: columns,
-      scroll: { x: 'max-content' },
-      showIndexColumn: true,
-      rowKey: 'id',
+      getName: (r) => r.name || r.DBInstanceId,
+      unbind: unBindRdsToStreeNode,
     });
-
-    watch(() => props.nodeId, () => reload({ page: 1 }));
-    watch(() => props.refreshKey, () => reload());
 
     const handleExport = () => {
       const data = getDataSource();
@@ -191,7 +179,7 @@ export default defineComponent({
           '版本': item.EngineVersion || '-',
           '规格': item.DBInstanceClass || '-',
           '连接地址': item.host ? `${item.host}:${item.port}` : '-',
-          '状态': item.status || '-',
+          '状态': item.DBInstanceStatus || '-',
           '归属账号': item.account_name || '-',
           '厂商': vendorName || '-',
         };
@@ -205,7 +193,7 @@ export default defineComponent({
       createMessage.success('导出成功');
     };
 
-    return { registerTableRds, handleExport };
+    return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
 })
 </script>

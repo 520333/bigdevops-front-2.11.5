@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="关联 ELB 资源到当前节点" :width="960" :destroyOnClose="true"
+  <BasicModal v-bind="$attrs" @register="registerModal" title="关联 ELB 资源到当前节点" :width="1100" :destroyOnClose="true"
     :confirmLoading="submitting" @ok="handleSubmit" okText="确认关联" cancelText="取消">
     <!-- 头部提示 & 快捷搜索栏 -->
     <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
@@ -18,6 +18,9 @@
         </a-button>
       </div>
     </div>
+
+    <BindFilterBar v-model:vendor="filter.vendor" v-model:account="filter.account"
+      v-model:unboundOnly="filter.unboundOnly" :vendorOptions="vendorOptions" :accountOptions="accountOptions" />
 
     <!-- 资产选择表格 (免去右箭头穿梭，直接复选框勾选) -->
     <a-table :columns="columns" :data-source="filteredData" :row-selection="rowSelection"
@@ -68,8 +71,12 @@
         <!-- 厂商/账号 -->
         <template v-else-if="column.key === 'vendor'">
           <span class="text-xs text-gray-500 dark:text-gray-400">
-            {{ record.account_name || record.vendor || '-' }}
+            {{ record.account_name || record.Vendor || '-' }}
           </span>
+        </template>
+
+        <template v-else-if="column.key === 'boundNodes'">
+          <BoundNodes :nodes="record.bind_nodes" :paths="nodePaths" :currentId="targetNode.id" />
         </template>
       </template>
     </a-table>
@@ -104,11 +111,16 @@ import { BasicModal, useModalInner } from '@/components/Modal';
 import { Table, Tag, Input, Button } from 'ant-design-vue';
 import { getResourceElbUnbindList, bindElbToStreeNode } from '@/api/demo/system';
 import { useMessage } from '@/hooks/web/useMessage';
+import BindFilterBar from './BindFilterBar.vue';
+import BoundNodes from './BoundNodes.vue';
+import { useBindFilter } from './useBindFilter';
 
 export default defineComponent({
   name: 'ElbBindModal',
   components: {
     BasicModal,
+    BindFilterBar,
+    BoundNodes,
     ATable: Table,
     ATag: Tag,
     AInputSearch: Input.Search,
@@ -140,12 +152,16 @@ export default defineComponent({
       },
     });
 
+    const { filter, nodePaths, vendorOptions, accountOptions, candidates, resetFilter, loadNodePaths, isBoundHere } =
+      useBindFilter(rawList, targetNode, pagination);
+
     const columns = [
       { title: '负载均衡名称 / ID', key: 'lbInfo', width: 240 },
       { title: '类型', key: 'type', width: 100 },
       { title: '网络类型', key: 'addressType', width: 120 },
       { title: 'IP / DNS', key: 'networkInfo', width: 200 },
       { title: '云账号/厂商', key: 'vendor', width: 130 },
+      { title: '已绑定节点', key: 'boundNodes', width: 200 },
     ];
 
     const [registerModal, { closeModal }] = useModalInner(async (data) => {
@@ -153,6 +169,8 @@ export default defineComponent({
       selectedRowKeys.value = [];
       searchKeyword.value = '';
       pagination.current = 1;
+      resetFilter();
+      loadNodePaths();
       await fetchAvailableElb();
     });
 
@@ -171,15 +189,15 @@ export default defineComponent({
 
     const filteredData = computed(() => {
       const kw = searchKeyword.value.trim().toLowerCase();
-      if (!kw) return rawList.value;
+      if (!kw) return candidates.value;
 
-      return rawList.value.filter((item: any) => {
+      return candidates.value.filter((item: any) => {
         const name = (item.loadBalancerName || item.title || '').toLowerCase();
         const id = (item.loadBalancerId || item.id || '').toLowerCase();
         const ips = (item.PublicIpAddresses || []).join(' ');
         const dns = (item.DNSName || '').toLowerCase();
         const type = (item.loadBalancerType || '').toLowerCase();
-        const vendor = (item.account_name || item.vendor || '').toLowerCase();
+        const vendor = (item.account_name || item.Vendor || '').toLowerCase();
 
         return (
           name.includes(kw) ||
@@ -222,10 +240,12 @@ export default defineComponent({
       onChange: (keys: (string | number)[]) => {
         selectedRowKeys.value = keys.map(String);
       },
+      getCheckboxProps: (record: any) => ({ disabled: isBoundHere(record) }),
     }));
 
     const customRow = (record: any) => ({
       onClick: (e: MouseEvent) => {
+        if (isBoundHere(record)) return;
         const target = e.target as HTMLElement;
         if (target && target.closest('.ant-checkbox-wrapper')) {
           return;
@@ -244,6 +264,7 @@ export default defineComponent({
       pagination.current = 1;
     };
     const handleResetSearch = () => {
+      resetFilter();
       searchKeyword.value = '';
       pagination.current = 1;
     };
@@ -272,6 +293,10 @@ export default defineComponent({
 
     return {
       registerModal,
+      filter,
+      nodePaths,
+      vendorOptions,
+      accountOptions,
       closeModal,
       targetNode,
       columns,

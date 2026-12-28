@@ -119,7 +119,7 @@ import { defineComponent, ref, computed } from 'vue';
 import { BasicModal, useModalInner } from '@/components/Modal';
 import { Tag, Input, Tabs } from 'ant-design-vue';
 import Icon from '@/components/Icon/Icon.vue';
-import { createStreeNode } from '@/api/demo/system';
+import { createStreeNode, getChildrenStreeNodes } from '@/api/demo/system';
 import { useMessage } from '@/hooks/web/useMessage';
 
 export interface ComponentItem {
@@ -256,8 +256,8 @@ export default defineComponent({
       }
 
       submitting.value = true;
-      const targetItems = selectedComponentsList.value;
       let successCount = 0;
+      const skippedItems: string[] = [];
       const failedItems: string[] = [];
 
       try {
@@ -265,33 +265,47 @@ export default defineComponent({
         const pid = Number(parentNode.value.id);
         const opsAdmins = parentNode.value.ops_admin_users || [];
 
-        for (const item of targetItems) {
+        // 已有同名节点的直接跳过，重复执行不会建出两套
+        const children = (await getChildrenStreeNodes(pid)) || [];
+        const existing = new Set<string>(children.map((c: any) => c.title));
+
+        for (const item of selectedComponentsList.value) {
+          const title = (item.currentTitle || '').trim();
+          if (existing.has(title)) {
+            skippedItems.push(title);
+            continue;
+          }
           try {
             await createStreeNode({
-              title: item.currentTitle,
+              title,
               desc: item.currentDesc,
               level: nextLevel,
               pId: pid,
               isLeaf: true,
               ops_admin_users: opsAdmins,
             });
+            existing.add(title);
             successCount++;
           } catch (e: any) {
-            failedItems.push(item.currentTitle || item.label);
+            failedItems.push(title || item.label); // 具体原因由请求层统一弹出
           }
         }
 
+        const summary = [`新建 ${successCount} 个`];
+        if (skippedItems.length) summary.push(`跳过已存在的 ${skippedItems.length} 个（${skippedItems.join('、')}）`);
+        if (failedItems.length) summary.push(`失败 ${failedItems.length} 个（${failedItems.join('、')}）`);
+        const text = `【${parentNode.value.title}】${summary.join('，')}`;
+
+        if (failedItems.length) createMessage.error(text);
+        else if (skippedItems.length) createMessage.warning(text);
+        else createMessage.success(text);
+
         if (successCount > 0) {
-          if (failedItems.length === 0) {
-            createMessage.success(`成功为【${parentNode.value.title}】初始化 ${successCount} 个标准架构节点！`);
-          } else {
-            createMessage.warning(`成功初始化 ${successCount} 个节点，${failedItems.length} 个节点失败(可能已存在同名节点)`);
-          }
           closeModal();
           emit('success', { parentId: parentNode.value.id });
-        } else {
-          createMessage.error(`初始化失败，所选节点可能已全部存在同名记录`);
         }
+      } catch (e) {
+        console.error('批量添加节点失败', e);
       } finally {
         submitting.value = false;
       }

@@ -1,6 +1,9 @@
 <template>
-  <BasicTable @register="registerTableElb">
+  <BasicTable @register="register" :rowSelection="rowSelection">
     <template #toolbar>
+      <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
+        解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
+      </a-button>
       <Tooltip title="导出当前表格到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
@@ -13,9 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, watch } from 'vue';
-import { BasicTable, useTable, BasicColumn } from '@/components/Table';
-import { fetchResourceByNode } from '@/api/demo/system';
+import { defineComponent } from 'vue';
+import { BasicTable, BasicColumn } from '@/components/Table';
+import { unBindElbToStreeNode } from '@/api/demo/system';
+import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
 import { jsonToSheetXlsx } from '@/components/Excel';
@@ -26,17 +30,9 @@ import { useMessage } from '@/hooks/web/useMessage';
 export default defineComponent({
   name: "ElbTable",
   components: { BasicTable, Tooltip, Icon },
-  props: {
-    nodeId: {
-      type: [Number, String],
-      required: true,
-    },
-    refreshKey: {
-      type: Number,
-      default: 0
-    }
-  },
-  setup(props) {
+  props: resourceTableProps,
+  emits: resourceTableEmits,
+  setup(props, { emit }) {
     const { createMessage } = useMessage();
     
     // 搜索表单配置
@@ -216,51 +212,19 @@ export default defineComponent({
       },
     ];
 
-    const [registerTableElb, { reload, getDataSource }] = useTable({
-      title: '关联负载均衡资源',
-      api: fetchResourceByNode,
-      useSearchForm: true,
-      formConfig: {
-        labelWidth: 80,
-        schemas: searchFormSchema,
-        autoSubmitOnEnter: true,
+    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+      resourceType: 'elb',
+      unit: '个负载均衡',
+      schemas: searchFormSchema,
+      table: {
+        title: '关联负载均衡资源',
+        columns,
+        showTableSetting: true,
+        tableSetting: { fullScreen: true },
       },
-      
-      // 🌟 动态拦截参数，告诉后端这次查的是 elb
-      beforeFetch: (params) => {
-        params.resourceType = 'elb';
-        params.nodeId = props.nodeId; 
-        return params;
-      },
-
-      pagination: {
-        pageSize: 5, 
-        showSizeChanger: true, 
-        pageSizeOptions: ['5','10', '50', '100', '500'],
-      },
-      columns: columns,
-      scroll: { x: 'max-content' },
-      showTableSetting: true,
-      tableSetting: { fullScreen: true },
-      showIndexColumn: true,
-      rowKey: 'id',
+      getName: (r) => r.loadBalancerName || r.loadBalancerId,
+      unbind: unBindElbToStreeNode,
     });
-
-    // 🌟 监听 nodeId 的变化（点不同树节点）
-    watch(
-      () => props.nodeId,
-      () => {
-        reload({ page: 1 }); 
-      }
-    );
-
-    // 🌟 监听 refreshKey 的变化（同节点绑定/解绑）
-    watch(
-      () => props.refreshKey,
-      () => {
-        reload(); 
-      }
-    );
 
     const handleExport = () => {
       const data = getDataSource();
@@ -313,10 +277,7 @@ export default defineComponent({
       createMessage.success('导出成功');
     };
 
-    return {
-      registerTableElb,
-      handleExport
-    };
+    return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
 })
 </script>

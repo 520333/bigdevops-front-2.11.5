@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="关联 DNS 资源到当前节点" :width="960" :destroyOnClose="true"
+  <BasicModal v-bind="$attrs" @register="registerModal" title="关联 DNS 资源到当前节点" :width="1100" :destroyOnClose="true"
     :confirmLoading="submitting" @ok="handleSubmit" okText="确认关联" cancelText="取消">
     <!-- 头部提示 & 类型快捷切换 & 搜索栏 -->
     <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
@@ -28,6 +28,9 @@
         </a-button>
       </div>
     </div>
+
+    <BindFilterBar v-model:vendor="filter.vendor" v-model:account="filter.account"
+      v-model:unboundOnly="filter.unboundOnly" :vendorOptions="vendorOptions" :accountOptions="accountOptions" />
 
     <!-- 资产选择表格 -->
     <a-table :columns="columns" :data-source="filteredData" :row-selection="rowSelection"
@@ -68,6 +71,10 @@
             {{ record.vendor || '-' }}
           </span>
         </template>
+
+        <template v-else-if="column.key === 'boundNodes'">
+          <BoundNodes :nodes="record.bind_nodes" :paths="nodePaths" :currentId="targetNode.id" />
+        </template>
       </template>
     </a-table>
 
@@ -101,11 +108,16 @@ import { BasicModal, useModalInner } from '@/components/Modal';
 import { Table, Tag, Input, Button, Radio } from 'ant-design-vue';
 import { getResourceDnsUnbindList, bindDnsToStreeNode } from '@/api/demo/system';
 import { useMessage } from '@/hooks/web/useMessage';
+import BindFilterBar from './BindFilterBar.vue';
+import BoundNodes from './BoundNodes.vue';
+import { useBindFilter } from './useBindFilter';
 
 export default defineComponent({
   name: 'DnsBindModal',
   components: {
     BasicModal,
+    BindFilterBar,
+    BoundNodes,
     ATable: Table,
     ATag: Tag,
     AInputSearch: Input.Search,
@@ -140,12 +152,16 @@ export default defineComponent({
       },
     });
 
+    const { filter, nodePaths, vendorOptions, accountOptions, candidates, resetFilter, loadNodePaths, isBoundHere } =
+      useBindFilter(rawList, targetNode, pagination);
+
     const columns = [
       { title: '完整域名', key: 'fullDomain', width: 240 },
       { title: '记录类型', key: 'type', width: 100 },
       { title: '解析记录值', key: 'value', width: 260 },
       { title: '所属主域名', key: 'domain', width: 160 },
       { title: 'DNS厂商', key: 'vendor', width: 110 },
+      { title: '已绑定节点', key: 'boundNodes', width: 200 },
     ];
 
     const [registerModal, { closeModal }] = useModalInner(async (data) => {
@@ -154,6 +170,8 @@ export default defineComponent({
       searchKeyword.value = '';
       selectedType.value = 'ALL';
       pagination.current = 1;
+      resetFilter();
+      loadNodePaths();
       await fetchAvailableDns();
     });
 
@@ -177,8 +195,8 @@ export default defineComponent({
 
     // 动态统计各类型数量
     const typeStats = computed(() => {
-      const counts: Record<string, number> = { ALL: rawList.value.length };
-      rawList.value.forEach((item: any) => {
+      const counts: Record<string, number> = { ALL: candidates.value.length };
+      candidates.value.forEach((item: any) => {
         const t = (item.type || 'A').toUpperCase();
         counts[t] = (counts[t] || 0) + 1;
       });
@@ -188,7 +206,7 @@ export default defineComponent({
     // 动态提取存在的记录类型
     const dynamicTypes = computed(() => {
       const set = new Set<string>();
-      rawList.value.forEach((item: any) => {
+      candidates.value.forEach((item: any) => {
         if (item.type) set.add(item.type.toUpperCase());
       });
       const order = ['A', 'CNAME', 'TXT', 'AAAA', 'MX', 'NS'];
@@ -204,7 +222,7 @@ export default defineComponent({
     });
 
     const filteredData = computed(() => {
-      let list = rawList.value;
+      let list = candidates.value;
 
       // 1. 类型筛选
       if (selectedType.value !== 'ALL') {
@@ -257,10 +275,12 @@ export default defineComponent({
       onChange: (keys: (string | number)[]) => {
         selectedRowKeys.value = keys.map(String);
       },
+      getCheckboxProps: (record: any) => ({ disabled: isBoundHere(record) }),
     }));
 
     const customRow = (record: any) => ({
       onClick: (e: MouseEvent) => {
+        if (isBoundHere(record)) return;
         const target = e.target as HTMLElement;
         if (target && target.closest('.ant-checkbox-wrapper')) {
           return;
@@ -279,6 +299,7 @@ export default defineComponent({
       pagination.current = 1;
     };
     const handleResetSearch = () => {
+      resetFilter();
       searchKeyword.value = '';
       selectedType.value = 'ALL';
       pagination.current = 1;
@@ -308,6 +329,10 @@ export default defineComponent({
 
     return {
       registerModal,
+      filter,
+      nodePaths,
+      vendorOptions,
+      accountOptions,
       closeModal,
       targetNode,
       columns,

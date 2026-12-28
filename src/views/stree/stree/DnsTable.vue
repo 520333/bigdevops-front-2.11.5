@@ -1,6 +1,9 @@
 <template>
-  <BasicTable @register="registerTableDns">
+  <BasicTable @register="register" :rowSelection="rowSelection">
     <template #toolbar>
+      <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
+        解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
+      </a-button>
       <Tooltip title="导出当前表格到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
@@ -13,9 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, watch } from 'vue';
-import { BasicTable, useTable, BasicColumn } from '@/components/Table';
-import { fetchResourceByNode } from '@/api/demo/system';
+import { defineComponent } from 'vue';
+import { BasicTable, BasicColumn } from '@/components/Table';
+import { unBindDnsToStreeNode } from '@/api/demo/system';
+import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
 import { jsonToSheetXlsx } from '@/components/Excel';
@@ -26,17 +30,9 @@ import { useMessage } from '@/hooks/web/useMessage';
 export default defineComponent({
   name: "DnsTable",
   components: { BasicTable, Tooltip, Icon },
-  props: {
-    nodeId: {
-      type: [Number, String],
-      required: true,
-    },
-    refreshKey: {
-      type: Number,
-      default: 0
-    }
-  },
-  setup(props) {
+  props: resourceTableProps,
+  emits: resourceTableEmits,
+  setup(props, { emit }) {
     const { createMessage } = useMessage();
     
     const searchFormSchema: FormSchema[] = [
@@ -161,35 +157,19 @@ export default defineComponent({
       },
     ];
 
-    const [registerTableDns, { reload, getDataSource }] = useTable({
-      title: '关联域名解析列表',
-      api: fetchResourceByNode,
-      useSearchForm: true,
-      formConfig: {
-        labelWidth: 80,
-        schemas: searchFormSchema,
-        autoSubmitOnEnter: true,
+    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+      resourceType: 'dns',
+      unit: '条域名',
+      schemas: searchFormSchema,
+      table: {
+        title: '关联域名解析列表',
+        columns,
+        showTableSetting: true,
+        tableSetting: { fullScreen: true },
       },
-      beforeFetch: (params) => {
-        params.resourceType = 'dns'; // 🌟 告诉后端查 dns 表
-        params.nodeId = props.nodeId; 
-        return params;
-      },
-      pagination: {
-        pageSize: 10, 
-        showSizeChanger: true, 
-        pageSizeOptions: ['10', '50', '100', '500'],
-      },
-      columns: columns,
-      scroll: { x: 'max-content' },
-      showTableSetting: true,
-      tableSetting: { fullScreen: true },
-      showIndexColumn: true,
-      rowKey: 'id',
+      getName: (r) => `${r.name === '@' ? r.domain : `${r.name}.${r.domain}`}（${r.type} ${r.value}）`,
+      unbind: unBindDnsToStreeNode,
     });
-
-    watch(() => props.nodeId, () => reload({ page: 1 }));
-    watch(() => props.refreshKey, () => reload());
 
     const handleExport = () => {
       const data = getDataSource();
@@ -213,7 +193,7 @@ export default defineComponent({
       createMessage.success('导出成功');
     };
 
-    return { registerTableDns, handleExport };
+    return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
 })
 </script>

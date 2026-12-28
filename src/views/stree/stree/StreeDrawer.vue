@@ -4,7 +4,7 @@
   </BasicDrawer>
 </template>
 <script lang="ts">
-import { defineComponent, ref} from 'vue';
+import { defineComponent, ref, computed } from 'vue';
 import { BasicForm, useForm } from '@/components/Form/index';
 import { formSchema } from './stree.data';
 import { BasicDrawer, useDrawerInner } from '@/components/Drawer';
@@ -17,8 +17,9 @@ export default defineComponent({
   components: { BasicDrawer, BasicForm },
   emits: ['success', 'register'],
   setup(_, { emit }) {
+    const { createMessage } = useMessage();
 
-    const [registerForm, { resetFields, getFieldsValue  }] = useForm({
+    const [registerForm, { resetFields, validate }] = useForm({
       labelWidth: 120,
       schemas: formSchema,
       showActionButtonGroup: false,
@@ -27,34 +28,35 @@ export default defineComponent({
 
     const level = ref("");
     const pId = ref(0);
+    const parentTitle = ref('');
 
 
     const [registerDrawer, { setDrawerProps, closeDrawer }] = useDrawerInner(async (data) => {
       level.value = data?.level;
-      pId.value = data?.pid;
-      resetFields();
+      pId.value = data?.pid || 0;
+      parentTitle.value = data?.title || '';
+      await resetFields();
       setDrawerProps({ confirmLoading: false });
 
     });
 
-    const getTitle = '新增顶级节点';
+    const getTitle = computed(() => (pId.value ? `新增子节点 - ${parentTitle.value}` : '新增顶级节点'));
 
     async function handleSubmit() {
+      let values: Recordable;
       try {
-        setDrawerProps({ confirmLoading: true });
-
-        const { createMessage } = useMessage();
-        var reqData = getFieldsValue();
-        reqData['level'] = level.value;
-        reqData['pid'] = pId.value;
-
-        createStreeNode(reqData).then(() => {
-          createMessage.success(`${getTitle}成功`)
-          closeDrawer();
-          emit('success');
-        }).catch(() => {
-          createMessage.error(`${getTitle}失败`)
-        })
+        values = await validate();
+      } catch {
+        return; // 表单里已经标出了错误
+      }
+      setDrawerProps({ confirmLoading: true });
+      try {
+        await createStreeNode({ ...values, level: level.value, pId: pId.value });
+        createMessage.success('新增节点成功');
+        closeDrawer();
+        emit('success', { parentId: pId.value });
+      } catch (error) {
+        console.error('新增节点失败', error); // 错误提示由请求层统一弹出
       } finally {
         setDrawerProps({ confirmLoading: false });
       }
