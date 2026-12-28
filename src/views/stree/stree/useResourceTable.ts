@@ -2,6 +2,7 @@ import { computed, h, nextTick, onMounted, ref, watch } from 'vue';
 import { useTable, type BasicTableProps } from '@/components/Table';
 import { fetchResourceByNode } from '@/api/demo/system';
 import type { FormSchema } from '@/components/Form';
+import { jsonToSheetXlsx } from '@/components/Excel';
 import { useMessage } from '@/hooks/web/useMessage';
 
 export const resourceTableProps = {
@@ -15,6 +16,8 @@ export const resourceTableProps = {
 
 export const resourceTableEmits = ['unbound', 'update:locateKeyword'];
 
+const EXPORT_PAGE_SIZE = 500;
+
 interface Options {
   resourceType: 'ecs' | 'elb' | 'rds' | 'dns';
   // 数量单位，如「台主机」
@@ -22,6 +25,9 @@ interface Options {
   schemas: FormSchema[];
   table: Partial<BasicTableProps>;
   getName: (record: any) => string;
+  // 导出的文件名前缀和每行内容
+  exportName: string;
+  toExportRow: (record: any) => Record<string, any>;
   unbind: (data: { node_id: number | string; resource_ids: string[] }) => Promise<any>;
 }
 
@@ -29,29 +35,32 @@ interface Options {
 export function useResourceTable(props: any, emit: any, options: Options) {
   const { createMessage, createConfirm } = useMessage();
   const selectedCount = ref(0);
+  const exporting = ref(false);
+  // 最近一次查询用的条件，导出时沿用，和页面上看到的一致
+  let lastParams: Recordable = {};
 
-  const [register, { reload, getDataSource, getForm, getSelectRows, clearSelectedRowKeys }] =
-    useTable({
-      api: fetchResourceByNode,
-      useSearchForm: true,
-      formConfig: { labelWidth: 80, schemas: options.schemas, autoSubmitOnEnter: true },
-      beforeFetch: (params) => {
-        params.resourceType = options.resourceType;
-        params.nodeId = props.nodeId;
-        return params;
-      },
-      pagination: {
-        pageSize: 20,
-        showSizeChanger: true,
-        pageSizeOptions: ['10', '20', '50', '100', '500'],
-      },
-      scroll: { x: 'max-content' },
-      showIndexColumn: true,
-      rowKey: 'id',
-      clickToRowSelect: false,
-      immediate: false, // 首次加载要等搜索条件填好，见 onMounted
-      ...options.table,
-    });
+  const [register, { reload, getForm, getSelectRows, clearSelectedRowKeys }] = useTable({
+    api: fetchResourceByNode,
+    useSearchForm: true,
+    formConfig: { labelWidth: 80, schemas: options.schemas, autoSubmitOnEnter: true },
+    beforeFetch: (params) => {
+      params.resourceType = options.resourceType;
+      params.nodeId = props.nodeId;
+      lastParams = { ...params };
+      return params;
+    },
+    pagination: {
+      pageSize: 20,
+      showSizeChanger: true,
+      pageSizeOptions: ['10', '20', '50', '100', '500'],
+    },
+    scroll: { x: 'max-content' },
+    showIndexColumn: true,
+    rowKey: 'id',
+    clickToRowSelect: false,
+    immediate: false, // 首次加载要等搜索条件填好，见 onMounted
+    ...options.table,
+  });
 
   const rowSelection = computed(() =>
     props.selectable
@@ -134,5 +143,33 @@ export function useResourceTable(props: any, emit: any, options: Options) {
     });
   };
 
-  return { register, getDataSource, rowSelection, selectedCount, handleUnbind };
+  // 导出当前节点和筛选条件下的全部数据，不只是当前页
+  const handleExport = async () => {
+    if (exporting.value) return;
+    exporting.value = true;
+    try {
+      const params = { ...lastParams, pageSize: EXPORT_PAGE_SIZE };
+      const rows = new Map<number, any>(); // 按 ID 去重，防止翻页期间数据变化造成重复
+      for (let page = 1; ; page++) {
+        const { items = [], total = 0 } = await fetchResourceByNode({ ...params, page });
+        items.forEach((item) => rows.set(item.id, item));
+        if (!items.length || page * EXPORT_PAGE_SIZE >= total) break;
+      }
+      if (!rows.size) {
+        createMessage.warning('当前没有可导出的数据');
+        return;
+      }
+      jsonToSheetXlsx({
+        data: [...rows.values()].map(options.toExportRow),
+        filename: `${options.exportName}_${new Date().getTime()}.xlsx`,
+      });
+      createMessage.success(`已导出 ${rows.size} 条`);
+    } catch (e) {
+      console.error('导出失败', e); // 错误提示由请求层统一弹出
+    } finally {
+      exporting.value = false;
+    }
+  };
+
+  return { register, rowSelection, selectedCount, handleUnbind, handleExport };
 }

@@ -4,7 +4,7 @@
       <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
         解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
       </a-button>
-      <Tooltip title="导出当前表格到 Excel">
+      <Tooltip title="导出全部查询结果到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
           class="text-gray-500 hover:text-blue-500 cursor-pointer text-lg" 
@@ -19,20 +19,18 @@
 import { defineComponent } from 'vue';
 import { BasicTable, BasicColumn } from '@/components/Table';
 import { unBindEcsToStreeNode } from '@/api/demo/system';
+import { ecsStatus, renderIps, joinIps } from './resourceRender';
 import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip, Space } from 'ant-design-vue';
-import { jsonToSheetXlsx } from '@/components/Excel';
 import Icon from '@/components/Icon/Icon.vue';
 import { h } from 'vue';
-import { useMessage } from '@/hooks/web/useMessage';
 export default defineComponent({
   name: "EcsTable",
   components: { BasicTable, Tooltip, Icon },
   props: resourceTableProps,
   emits: resourceTableEmits,
   setup(props, { emit }) {
-    const { createMessage } = useMessage();
     const searchFormSchema: FormSchema[] = [
       {
         field: 'keyword',
@@ -53,6 +51,7 @@ export default defineComponent({
             { label: '运行中 / 在线', value: 'running' },
             { label: '已停止 / 离线', value: 'stopped' },
             { label: '启动中', value: 'starting' },
+            { label: '未装 Agent', value: 'unknown' },
           ],
         },
       },
@@ -136,19 +135,14 @@ export default defineComponent({
       },
       { title: '操作系统', dataIndex: 'OSName', width: 150 },
       { title: '可用区', dataIndex: 'ZoneId', width: 140 },
-      { title: '私网IP', dataIndex: 'PrivateIpAddress', width: 130, customRender: ({ text }) => text?.[0] || '-' },
-      { title: '公网IP', dataIndex: 'PublicIpAddresses', width: 130, customRender: ({ text }) => text?.[0] || '-' },
+      { title: '私网IP', dataIndex: 'PrivateIpAddress', width: 130, customRender: ({ text }) => renderIps(text) },
+      { title: '公网IP', dataIndex: 'PublicIpAddresses', width: 130, customRender: ({ text }) => renderIps(text) },
       { 
         title: '状态', 
         dataIndex: 'Status', 
         width: 100,
-        customRender: ({ text, record }) => {
-          if (!text) return '-';
-          // 🌟 统一转为小写，兼容 Aliyun 的 "Running" 和 AWS 的 "running"
-          const status = text.toLowerCase(); 
-          const isSelf = record.Vendor === 'self';
-          const color = status === 'running' ? 'success' : (status === 'stopped' ? 'error' : 'processing');
-          const label = status === 'running' ? (isSelf ? '在线' : '运行中') : (status === 'stopped' ? (isSelf ? '离线' : '已停止') : text);
+        customRender: ({ record }) => {
+          const { color, label } = ecsStatus(record);
           return h(Tag, { color }, () => label);
         }
       },
@@ -228,7 +222,7 @@ export default defineComponent({
       },
     ];
 
-    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+    const { register, rowSelection, selectedCount, handleUnbind, handleExport } = useResourceTable(props, emit, {
       resourceType: 'ecs',
       unit: '台主机',
       schemas: searchFormSchema,
@@ -240,18 +234,8 @@ export default defineComponent({
       },
       getName: (r) => r.title || r.HostName || r.InstanceId,
       unbind: unBindEcsToStreeNode,
-    });
-
-    const handleExport = () => {
-      // 获取当前表格展示的数据
-      const data = getDataSource();
-      if (!data || data.length === 0) {
-        createMessage.warning('当前没有可导出的数据');
-        return;
-      }
-
-      // 格式化数据，使 Excel 中的展示与前端页面保持一致
-      const exportData = data.map((item) => {
+      exportName: 'ECS资源列表',
+      toExportRow: (item) => {
         // 厂商映射逻辑
         let vendorName = item.Vendor;
         if (vendorName === 'self' || vendorName === 'idc') vendorName = '自建';
@@ -278,26 +262,17 @@ export default defineComponent({
           '内存': item.Memory ? `${(item.Memory / 1024).toFixed(0)} GB` : '-',
           '操作系统': item.OSName || '-',
           '可用区': item.ZoneId || '-',
-          '私网IP': item.PrivateIpAddress?.[0] || '-',
-          '公网IP': item.PublicIpAddresses?.[0] || '-',
-          '状态': item.Status || '-',
+          '私网IP': joinIps(item.PrivateIpAddress),
+          '公网IP': joinIps(item.PublicIpAddresses),
+          '状态': ecsStatus(item).label,
           '启动时间': formatTime(item.CreationTime),
           '到期时间': formatTime(item.ExpiredTime),
           '归属账号': accountStr,
           '厂商': vendorName || '-',
         };
-      });
+      },
+    });
 
-      // 调用 Vben 的工具函数导出
-      jsonToSheetXlsx({
-        data: exportData,
-        filename: `ECS资源列表_${new Date().getTime()}.xlsx`,
-        write2excelOpts: {
-          bookType: 'xlsx',
-        },
-      });
-      createMessage.success('导出成功');
-    };
     return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
 })

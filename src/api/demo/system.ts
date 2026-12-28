@@ -81,6 +81,9 @@ enum Api {
   unBindDnsToStreeNode = "/api/stree/unBindDnsToStreeNode",
 
   fetchResourceByNode = "/api/stree/fetchResourceByNode",
+  createSelfHosts = "/api/stree/createSelfHosts",
+  updateSelfHost = "/api/stree/updateSelfHost",
+  deleteSelfHosts = "/api/stree/deleteSelfHosts",
 
   getProcessList = "/api/workorder/getProcessList",
   createProcess = "/api/workorder/createProcess",
@@ -479,6 +482,15 @@ export const unBindDnsToStreeNode = (data) =>
 
 export const fetchResourceByNode = (params) =>
   defHttp.get({ url: Api.fetchResourceByNode, params: params });
+
+export const createSelfHosts = (data) =>
+  defHttp.post({ url: Api.createSelfHosts, data });
+
+export const updateSelfHost = (data) =>
+  defHttp.post({ url: Api.updateSelfHost, data });
+
+export const deleteSelfHosts = (data) =>
+  defHttp.post({ url: Api.deleteSelfHosts, data });
 
 
 

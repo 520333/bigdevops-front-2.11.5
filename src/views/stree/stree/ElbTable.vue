@@ -4,7 +4,7 @@
       <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
         解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
       </a-button>
-      <Tooltip title="导出当前表格到 Excel">
+      <Tooltip title="导出全部查询结果到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
           class="text-gray-500 hover:text-blue-500 cursor-pointer text-lg" 
@@ -19,13 +19,12 @@
 import { defineComponent } from 'vue';
 import { BasicTable, BasicColumn } from '@/components/Table';
 import { unBindElbToStreeNode } from '@/api/demo/system';
+import { renderIps, joinIps } from './resourceRender';
 import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
-import { jsonToSheetXlsx } from '@/components/Excel';
 import Icon from '@/components/Icon/Icon.vue';
 import { h } from 'vue';
-import { useMessage } from '@/hooks/web/useMessage';
 
 export default defineComponent({
   name: "ElbTable",
@@ -33,7 +32,6 @@ export default defineComponent({
   props: resourceTableProps,
   emits: resourceTableEmits,
   setup(props, { emit }) {
-    const { createMessage } = useMessage();
     
     // 搜索表单配置
     const searchFormSchema: FormSchema[] = [
@@ -139,7 +137,7 @@ export default defineComponent({
         title: '公网IP', 
         dataIndex: 'PublicIpAddresses', // JSON中是大写，保持不变
         width: 140, 
-        customRender: ({ text }) => text?.[0] || '-' 
+        customRender: ({ text }) => renderIps(text) 
       },
       { 
         title: 'DNS 名称', 
@@ -212,7 +210,7 @@ export default defineComponent({
       },
     ];
 
-    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+    const { register, rowSelection, selectedCount, handleUnbind, handleExport } = useResourceTable(props, emit, {
       resourceType: 'elb',
       unit: '个负载均衡',
       schemas: searchFormSchema,
@@ -224,16 +222,8 @@ export default defineComponent({
       },
       getName: (r) => r.loadBalancerName || r.loadBalancerId,
       unbind: unBindElbToStreeNode,
-    });
-
-    const handleExport = () => {
-      const data = getDataSource();
-      if (!data || data.length === 0) {
-        createMessage.warning('当前没有可导出的数据');
-        return;
-      }
-
-      const exportData = data.map((item) => {
+      exportName: 'ELB资源列表',
+      toExportRow: (item) => {
         let vendorName = item.Vendor;
         if (vendorName === 'aws') vendorName = 'AWS';
         else if (vendorName === 'aliyun') vendorName = '阿里云';
@@ -257,7 +247,7 @@ export default defineComponent({
           '负载均衡ID': item.loadBalancerId || '-',       // 🌟 修复
           '类型': item.loadBalancerType?.toUpperCase() || '-', // 🌟 修复
           '网络类型': addressTypeStr,
-          '公网IP': item.PublicIpAddresses?.[0] || '-',
+          '公网IP': joinIps(item.PublicIpAddresses),
           'DNS名称': item.DNSName || '-',
           '所属VPC': item.VpcId || '-',
           '状态': item.status || '-',                     // 🌟 修复
@@ -265,17 +255,9 @@ export default defineComponent({
           '归属账号': accountStr,
           '厂商': vendorName || '-',
         };
-      });
+      },
+    });
 
-      jsonToSheetXlsx({
-        data: exportData,
-        filename: `ELB资源列表_${new Date().getTime()}.xlsx`,
-        write2excelOpts: {
-          bookType: 'xlsx',
-        },
-      });
-      createMessage.success('导出成功');
-    };
 
     return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },

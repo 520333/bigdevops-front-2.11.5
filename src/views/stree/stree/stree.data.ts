@@ -106,3 +106,10 @@ export const modalFormSchema: FormSchema[] = [
     },
   },
 ];
+// 老数据库里没有登记这几个接口，拥有全部接口权限的角色也能用
+const withAllApis = (code: string) => `${code}||ALL:/api/*`;
+export const SELF_HOST_PERMS = {
+  create: withAllApis('POST:/api/stree/createSelfHosts'),
+  update: withAllApis('POST:/api/stree/updateSelfHost'),
+  delete: withAllApis('POST:/api/stree/deleteSelfHosts'),
+};

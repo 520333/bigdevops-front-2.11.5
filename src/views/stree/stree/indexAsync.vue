@@ -228,15 +228,21 @@
                     </a-button>
                   </div>
 
-                  <div v-if="isLeaf" class="text-xs text-gray-500 dark:text-gray-400">
-                    当前节点已绑定 <strong class="text-blue-600 dark:text-blue-400 text-sm font-semibold">{{ currentNode.ecsNum
-                      || 0
-                    }}</strong> 台主机
+                  <div class="flex items-center gap-3">
+                    <span v-if="isLeaf" class="text-xs text-gray-500 dark:text-gray-400">
+                      当前节点已绑定 <strong class="text-blue-600 dark:text-blue-400 text-sm font-semibold">{{ currentNode.ecsNum
+                        || 0
+                      }}</strong> 台主机
+                    </span>
+                    <a-button v-if="canManageSelfHosts" @click="openSelfHostModal(true, isLeaf ? { ...currentNode } : {})">
+                      自建机管理
+                    </a-button>
                   </div>
                 </div>
 
                 <!-- 弹窗：关联绑定 ECS 资源 (表格多选，告别右箭头) -->
                 <EcsBindModal @register="registerEcsBindModal" @success="handleEcsBindSuccess" />
+                <SelfHostModal @register="registerSelfHostModal" @success="handleEcsBindSuccess" />
 
                 <!-- 表格主体全高展示 -->
                 <div v-if="currentNode.id && activeKey === '2'">
@@ -418,6 +424,8 @@ import NodeMenu from './NodeMenu.vue';
 import StreeSearch from './StreeSearch.vue';
 import InitStandardNodesModal from './InitStandardNodesModal.vue';
 import EcsBindModal from './EcsBindModal.vue';
+import SelfHostModal from './SelfHostModal.vue';
+import { SELF_HOST_PERMS } from './stree.data';
 import ElbBindModal from './ElbBindModal.vue';
 import RdsBindModal from './RdsBindModal.vue';
 import DnsBindModal from './DnsBindModal.vue';
@@ -441,7 +449,7 @@ export default defineComponent({
     Icon, Space, StreeDrawer, DatabaseOutlined, CloudServerOutlined, InfoCircleOutlined, GlobalOutlined,
     TreeNodeModal, EcsTable, ElbTable, DnsTable, RdsTable, EcsVendorChart, ElbVendorChart, DnsVendorChart, RdsVendorChart,
     InitStandardNodesModal, EcsBindModal,
-    ElbBindModal, RdsBindModal, DnsBindModal, NodeMenu, StreeSearch
+    ElbBindModal, RdsBindModal, DnsBindModal, NodeMenu, StreeSearch, SelfHostModal
   },
   setup() {
     const isTreeCollapsed = ref(false);
@@ -475,6 +483,8 @@ export default defineComponent({
 
     // ECS
     const [registerEcsBindModal, { openModal: openEcsBindModal }] = useModal();
+    const [registerSelfHostModal, { openModal: openSelfHostModal }] = useModal();
+    const canManageSelfHosts = Object.values(SELF_HOST_PERMS).some((code) => hasPermission(code));
     const showEcsBindTranfer = () => {
       (document.activeElement as HTMLElement)?.blur();
       if (!currentNode.value.id) return createMessage.warning('请选择节点');
@@ -762,6 +772,7 @@ export default defineComponent({
 
       // ECS
       registerEcsBindModal, handleEcsBindSuccess,
+      registerSelfHostModal, openSelfHostModal, canManageSelfHosts,
       showEcsBindTranfer, ecsTableRefreshKey,
 
       // ELB

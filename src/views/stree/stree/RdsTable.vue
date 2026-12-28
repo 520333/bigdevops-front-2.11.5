@@ -4,7 +4,7 @@
       <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
         解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
       </a-button>
-      <Tooltip title="导出当前表格到 Excel">
+      <Tooltip title="导出全部查询结果到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
           class="text-gray-500 hover:text-blue-500 cursor-pointer text-lg" 
@@ -22,9 +22,7 @@ import { unBindRdsToStreeNode } from '@/api/demo/system';
 import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
-import { jsonToSheetXlsx } from '@/components/Excel';
 import Icon from '@/components/Icon/Icon.vue';
-import { useMessage } from '@/hooks/web/useMessage';
 
 export default defineComponent({
   name: "RdsTable",
@@ -32,7 +30,6 @@ export default defineComponent({
   props: resourceTableProps,
   emits: resourceTableEmits,
   setup(props, { emit }) {
-    const { createMessage } = useMessage();
     
     // 搜索表单配置
     const searchFormSchema: FormSchema[] = [
@@ -154,7 +151,7 @@ export default defineComponent({
       },
     ];
 
-    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+    const { register, rowSelection, selectedCount, handleUnbind, handleExport } = useResourceTable(props, emit, {
       resourceType: 'rds',
       unit: '个数据库实例',
       schemas: searchFormSchema,
@@ -164,13 +161,8 @@ export default defineComponent({
       },
       getName: (r) => r.name || r.DBInstanceId,
       unbind: unBindRdsToStreeNode,
-    });
-
-    const handleExport = () => {
-      const data = getDataSource();
-      if (!data || data.length === 0) return createMessage.warning('当前没有可导出的数据');
-
-      const exportData = data.map((item) => {
+      exportName: 'RDS资源列表',
+      toExportRow: (item) => {
         let vendorName = item.Vendor === 'aws' ? 'AWS' : (item.Vendor === 'aliyun' ? '阿里云' : item.Vendor);
         return {
           '实例名称': item.name || '-',
@@ -183,15 +175,9 @@ export default defineComponent({
           '归属账号': item.account_name || '-',
           '厂商': vendorName || '-',
         };
-      });
+      },
+    });
 
-      jsonToSheetXlsx({
-        data: exportData,
-        filename: `RDS资源列表_${new Date().getTime()}.xlsx`,
-        write2excelOpts: { bookType: 'xlsx' },
-      });
-      createMessage.success('导出成功');
-    };
 
     return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },

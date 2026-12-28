@@ -4,7 +4,7 @@
       <a-button v-if="selectable" danger :disabled="!selectedCount" @click="handleUnbind">
         解绑所选{{ selectedCount ? ` (${selectedCount})` : '' }}
       </a-button>
-      <Tooltip title="导出当前表格到 Excel">
+      <Tooltip title="导出全部查询结果到 Excel">
         <Icon 
           icon="ant-design:download-outlined" 
           class="text-gray-500 hover:text-blue-500 cursor-pointer text-lg" 
@@ -22,10 +22,8 @@ import { unBindDnsToStreeNode } from '@/api/demo/system';
 import { useResourceTable, resourceTableProps, resourceTableEmits } from './useResourceTable';
 import { FormSchema } from '@/components/Form';
 import { Tag, Tooltip } from 'ant-design-vue';
-import { jsonToSheetXlsx } from '@/components/Excel';
 import Icon from '@/components/Icon/Icon.vue';
 import { h } from 'vue';
-import { useMessage } from '@/hooks/web/useMessage';
 
 export default defineComponent({
   name: "DnsTable",
@@ -33,7 +31,6 @@ export default defineComponent({
   props: resourceTableProps,
   emits: resourceTableEmits,
   setup(props, { emit }) {
-    const { createMessage } = useMessage();
     
     const searchFormSchema: FormSchema[] = [
       {
@@ -157,7 +154,7 @@ export default defineComponent({
       },
     ];
 
-    const { register, getDataSource, rowSelection, selectedCount, handleUnbind } = useResourceTable(props, emit, {
+    const { register, rowSelection, selectedCount, handleUnbind, handleExport } = useResourceTable(props, emit, {
       resourceType: 'dns',
       unit: '条域名',
       schemas: searchFormSchema,
@@ -169,13 +166,8 @@ export default defineComponent({
       },
       getName: (r) => `${r.name === '@' ? r.domain : `${r.name}.${r.domain}`}（${r.type} ${r.value}）`,
       unbind: unBindDnsToStreeNode,
-    });
-
-    const handleExport = () => {
-      const data = getDataSource();
-      if (!data || data.length === 0) return createMessage.warning('当前没有可导出的数据');
-
-      const exportData = data.map((item) => ({
+      exportName: 'DNS解析列表',
+      toExportRow: (item) => ({
         '完整域名': item.name === '@' ? item.domain : `${item.name}.${item.domain}`,
         '记录类型': item.type,
         '解析值': item.value,
@@ -183,15 +175,9 @@ export default defineComponent({
         '关联资产': item.associated_instance_id || item.ecs_instance_id || '未关联',
         '厂商': item.vendor,
         '同步时间': formatTime(item.UpdatedAt),
-      }));
+      }),
+    });
 
-      jsonToSheetXlsx({
-        data: exportData,
-        filename: `DNS解析列表_${new Date().getTime()}.xlsx`,
-        write2excelOpts: { bookType: 'xlsx' },
-      });
-      createMessage.success('导出成功');
-    };
 
     return { register, rowSelection, selectedCount, handleUnbind, handleExport };
   },
