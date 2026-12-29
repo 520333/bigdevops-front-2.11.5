@@ -426,6 +426,13 @@ function handleBuildNumberChange(val: number) {
   }
 }
 
+// Jenkins 返回的提交是旧的在前；先反转，时间相同的提交也能保持新的在前
+function sortCommitsNewestFirst(commits: JobCommitItem[]) {
+  return [...commits]
+    .reverse()
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
 function updateCurrentBuildMeta() {
   const cur = historyList.value.find(
     (item) => Number(item.buildNumber) === Number(buildNumber.value),
@@ -433,7 +440,7 @@ function updateCurrentBuildMeta() {
   if (cur) {
     currentBuildParams.value = cur.paramList || [];
     currentBuildTriggerUser.value = cur.triggerUser || '';
-    currentBuildCommits.value = cur.commits || [];
+    currentBuildCommits.value = sortCommitsNewestFirst(cur.commits || []);
     buildResult.value = cur.result || '';
     isRunning.value = cur.building || cur.result === 'BUILDING';
   } else {
